@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151429">
+<title>NRA Runner App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ============ NRA SETTINGS — edit these ============ */
+window.NRA_CONFIG = {
+  supabaseUrl: "https://pjrdyxczbgsiyrciuemb.supabase.co",   // empty = offline demo mode (see README)
+  supabaseAnonKey: "sb_publishable_97yFoGcnjxv--jFJmZfEfw_C8y0vBpO",   // publishable key only, never the secret key
+  loginDomain: "runners.nazrunningacademy.com", // coach-made Login IDs become loginid@this-domain (must match NRA_LOGIN_DOMAIN)
+  logoUrl: "",              // e.g. "icons/nra-logo.png" — put the original NRA logo here
+  // The values below are used in DEMO mode only. When live, they come from the database
+  // and the head coach edits them in the app (Billing → Prices and payment settings).
+  bkashNumber: "01XXXXXXXXX",
+  prices: {                 // monthly fee in Taka (sample values)
+    "absolute-beginner": 1500,
+    "recreational-runner": 2000,
+    "marathon-enthusiast": 3000,
+    "professional-athlete": 5000
+  },
+  discount12: 15,           // % off when paying 12 months
+  freeLessons: 3,           // lessons 1..N are free
+  coachName: "Nazrul Islam"
+};
+</script>
+<style>
+/*
+VOICE: an athletic coaching app — confident, warm, clear in two languages.
+IDEA: the 400 m running track; weekly progress is a lap drawn in gold.
+PICTURE: a stadium-shaped track ring holding this week's kilometres.
+COLOUR and TYPE: NRA navy #151429 / #25244F / #394587, gold for progress, teal for done; Hind Siliguri + Barlow Condensed numerals.
+LAYOUT: phone-first column, sticky navy header, bottom tab bar, sheets for actions.
+*/
+:root{color-scheme:light;--navy:#151429;--navy2:#25244F;--indigo:#394587;--gold:#E8B931;--teal:#13A898;--red:#D9434A;
+--bg:#F2F3F8;--card:#FFFFFF;--ink:#151429;--muted:#5A5F7E;--line:#E1E3EE;--soft:#ECEEF7;--acc:#394587;--goldink:#7A5C00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0C0B1A;--card:#18172F;--ink:#ECEEF9;--muted:#A3A7C7;--line:#2C2B4E;--soft:#22203F;--acc:#E8B931;--goldink:#E8B931}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0C0B1A;--card:#18172F;--ink:#ECEEF9;--muted:#A3A7C7;--line:#2C2B4E;--soft:#22203F;--acc:#E8B931;--goldink:#E8B931}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--navy);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-family:"Barlow Condensed","Hind Siliguri",sans-serif;font-variant-numeric:tabular-nums}
+.shell{max-width:520px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;padding-bottom:96px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
+.top h1{font-size:19px;line-height:1.2;margin:0;flex:1;font-weight:600}
+.mark{width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px;flex:none}
+.logo{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#fff}
+.pill-btn{min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;padding:0 14px;font-weight:600;font-size:14px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--indigo);color:#fff;border:2px solid rgba(255,255,255,.25);font-weight:700;flex:none}
+
+/* nav */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--card);border-top:1px solid var(--line);display:grid;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.nav button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:8px 2px 8px;font-size:12px;font-weight:500;min-height:60px}
+.nav button.on{color:var(--acc);font-weight:700}
+.nav .fab .ic{background:var(--gold);color:var(--navy);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 14px rgba(21,20,41,.3)}
+
+main{padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.hero{background:linear-gradient(165deg,var(--navy2) 0%,var(--navy) 75%);color:#fff;border:0}
+h2{font-size:17px;line-height:1.3;margin:0 0 10px;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:14px} .tiny{font-size:13px}
+.row{display:flex;align-items:center;gap:12px} .grow{flex:1} .between{justify-content:space-between}
+.gap{display:grid;gap:12px}
+
+/* buttons, inputs */
+.btn{min-height:50px;border-radius:14px;border:0;background:var(--indigo);color:#fff;font-weight:600;font-size:16px;padding:0 18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:42px;width:auto;font-size:14px;padding:0 14px;border-radius:12px}
+.btn.red{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.link{background:none;border:0;color:var(--ink);min-height:44px;padding:4px;text-align:center;width:100%}
+.link b{color:var(--acc)}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--muted);font-weight:500}
+input,select,textarea{font-size:16px;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--indigo);outline:none}
+input[type=range]{accent-color:var(--indigo);padding:0;border:0;background:none;min-height:44px}
+input[type=checkbox],input[type=radio]{accent-color:var(--indigo);width:22px;height:22px;min-height:0;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:0 15px;border-radius:21px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.chip.on,.chip:has(input:checked){background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.chip:focus-within{outline:3px solid var(--gold);outline-offset:1px}
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:none;color:var(--ink);font-weight:600;font-size:14px}
+.seg .on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+
+/* tags */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1;padding:5px 10px;border-radius:12px;font-weight:600;white-space:nowrap}
+.tag.paid{background:rgba(232,185,49,.2);color:var(--goldink)}
+.tag.free{background:var(--soft);color:var(--muted)}
+.tag.warn{background:rgba(217,67,74,.14);color:var(--red)}
+.tag.ok{background:rgba(19,168,152,.15);color:var(--teal)}
+.tag.wait{background:rgba(57,69,135,.14);color:var(--acc)}
+
+/* hero ring */
+.hi{font-size:16px;opacity:.9}
+.ring{position:relative;max-width:320px;margin:8px auto 14px}
+.ring svg{display:block;width:100%;height:auto}
+.ring-c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.big{font-size:clamp(44px,13vw,58px);font-weight:700;color:#fff}
+.ring-c span{font-size:14px;opacity:.8}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 4px}
+.stat b{display:block;font:700 24px/1.1 "Barlow Condensed","Hind Siliguri",sans-serif;white-space:nowrap}
+.stat span{font-size:12px;opacity:.8}
+
+/* lists */
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.kbox{width:52px;height:52px;border-radius:14px;background:var(--soft);display:grid;place-content:center;text-align:center;flex:none;line-height:1}
+.kbox b{font:700 20px/1 "Barlow Condensed","Hind Siliguri",sans-serif}
+.kbox small{font-size:11px;color:var(--muted)}
+.right{text-align:end;white-space:nowrap}
+.ini{width:42px;height:42px;border-radius:50%;background:var(--indigo);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.x{background:none;border:0;color:var(--muted);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.x:hover{background:var(--soft)}
+.item.wrap{flex-wrap:wrap}.item.wrap .acts{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.empty{padding:14px;border-radius:14px;background:var(--soft);color:var(--muted);text-align:center;font-size:14px}
+
+/* task */
+.task{border-radius:14px;background:var(--soft);padding:14px;display:grid;gap:10px}
+.task p{font-weight:500}
+.lk{width:44px;height:44px;border-radius:14px;background:rgba(232,185,49,.18);color:var(--goldink);display:grid;place-items:center;flex:none}
+.lockc{border:1.5px dashed rgba(232,185,49,.6)}
+.banner{background:rgba(232,185,49,.15);border:1px solid rgba(232,185,49,.45);border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner p{flex:1 1 200px;font-size:14px;font-weight:500}
+
+/* week + plan */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.day{text-align:center;padding:8px 0 10px;border-radius:12px;background:var(--soft);font-size:12px;line-height:1.2}
+.day b{display:block;font:700 18px/1.2 "Barlow Condensed","Hind Siliguri",sans-serif}
+.day.today{background:var(--navy2);color:#fff}
+.dot{width:8px;height:8px;border-radius:50%;margin:5px auto 0;background:var(--line)}
+.dot.done{background:var(--teal)} .dot.todo{background:var(--gold)}
+.pday{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pday:first-of-type{border-top:0}
+.pday .d{font-weight:700;font-size:14px;line-height:1.3}
+.pday.now .d{color:var(--acc)}
+.zone{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.zone:first-of-type{border-top:0}
+.zone i{width:12px;height:36px;border-radius:6px}
+.fade{opacity:.45;filter:blur(1.5px);pointer-events:none;user-select:none}
+
+/* progress */
+.bars{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:8px}
+.bars>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:100%;max-width:34px;background:var(--indigo);border-radius:7px 7px 3px 3px;min-height:3px}
+.bars .cur i{background:var(--gold)}
+.bars small{font-size:11px;color:var(--muted);white-space:nowrap}
+.bars em{font-style:normal;font:600 13px/1 "Barlow Condensed","Hind Siliguri",sans-serif}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.tot b{display:block;font:700 28px/1.1 "Barlow Condensed","Hind Siliguri",sans-serif;white-space:nowrap}
+.tot span{font-size:13px;color:var(--muted)}
+.pb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pb>div{background:var(--soft);border-radius:14px;padding:12px 6px;text-align:center}
+.pb b{display:block;font:700 22px/1.2 "Barlow Condensed","Hind Siliguri",sans-serif}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.badge{text-align:center;padding:12px 4px;border-radius:14px;background:var(--soft);font-size:13px;line-height:1.3;color:var(--muted)}
+.medal{width:46px;height:46px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted)}
+.badge.got{color:var(--ink)} .badge.got .medal{background:var(--gold);color:var(--navy)}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:5px}
+.hero .meter{background:rgba(255,255,255,.12)}
+
+/* learn */
+.lesson{display:flex;gap:12px;align-items:center;padding:12px 0;border:0;border-top:1px solid var(--line);width:100%;background:none;text-align:start;min-height:64px}
+.lesson:first-of-type{border-top:0}
+.ln{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font:700 19px/1 "Barlow Condensed","Hind Siliguri",sans-serif;flex:none}
+.ln.w{background:var(--teal);color:#fff}
+.lesson.lock .ln{opacity:.55}
+.lesson .tt{flex:1;font-size:15px;line-height:1.35;font-weight:500}
+.video{aspect-ratio:16/9;border-radius:16px;background:linear-gradient(160deg,var(--navy2),var(--navy));color:#fff;display:grid;place-items:center;text-align:center;padding:16px}
+.video .pl{width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;margin:0 auto 10px}
+
+/* coach */
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi>div{background:rgba(255,255,255,.07);border-radius:14px;padding:12px}
+.kpi b{display:block;font:700 34px/1.05 "Barlow Condensed","Hind Siliguri",sans-serif}
+.kpi span{font-size:13px;opacity:.85}
+.alert{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--soft);border:0;width:100%;text-align:start;min-height:56px}
+.alert .ic2{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.pay{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600;text-align:end;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:10px 4px;border-top:1px solid var(--line);text-align:start}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+td.n{text-align:end;white-space:nowrap}
+
+/* auth */
+.auth-hero{background:var(--navy);color:#fff;padding:16px 16px 26px;padding-top:max(16px,env(safe-area-inset-top));position:relative;overflow:hidden}
+.auth-hero h1{font-size:clamp(30px,8vw,40px);line-height:1.08;margin:6px 0 6px;text-wrap:balance;font-weight:700}
+.auth-hero p{font-size:17px;color:var(--gold);font-weight:600}
+.trackart{display:block;width:100%;height:auto;margin:6px 0 4px}
+.demo3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.demo3 button{min-height:76px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;gap:4px;font-weight:600;font-size:14px;padding:8px 4px}
+.demo3 button svg{color:var(--acc)}
+.opt{display:flex;gap:12px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);width:100%;text-align:start;cursor:pointer}
+.opt.on,.opt:has(input:checked){border-color:var(--indigo);background:var(--soft)}
+.opt b{display:block;font-size:15px} .opt span{font-size:13px;color:var(--muted)}
+.price{font:700 20px/1 "Barlow Condensed","Hind Siliguri",sans-serif;white-space:nowrap}
+
+/* sheet & toast */
+.sheet-wrap{position:fixed;inset:0;background:rgba(10,9,25,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;display:grid;gap:14px;animation:up .22s ease-out}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 0}
+.sheet h2{font-size:20px;margin:0}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:30;display:flex;gap:14px;align-items:center;width:max-content;max-width:min(92vw,480px);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:var(--gold);font-weight:700;min-height:36px}
+body.busy .shell,body.busy #sheet{pointer-events:none}
+body.busy::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);z-index:40;animation:busy 1s linear infinite}
+@keyframes busy{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.loading{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--navy);color:#fff}
+.msgbox{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px;font-size:15px;overflow-wrap:anywhere}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow input[type=number]{min-height:44px;text-align:end}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}body.busy::before{animation:none}}
+@media (max-width:360px){.stat b{font-size:20px}.nav button{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const C = window.NRA_CONFIG;
+const DEMO = !C.supabaseUrl;
+const KEY = 'nra-app-demo-v1';
+
+/* ---------- words: [English, Bangla] ---------- */
+const T = {
+  app:['Naz Running Academy','নাজ রানিং একাডেমি'],
+  slogan:['Running Towards Your Dream','স্বপ্নের পথে দৌড়'],
+  signIn:['Sign in','সাইন ইন'], loginId:['Login ID or email','লগইন আইডি বা ইমেইল'], password:['Password','পাসওয়ার্ড'],
+  forgot:['Forgot your password? Ask your coach to reset it.','পাসওয়ার্ড ভুলে গেছেন? কোচকে রিসেট করতে বলুন।'],
+  newHere:['New to NRA?','এনআরএ-তে নতুন?'], createAccount:['Create account','অ্যাকাউন্ট খুলুন'],
+  haveAccount:['Already a member?','আগে থেকেই সদস্য?'],
+  demoNote:['Demo mode: no backend connected yet. Pick a role to explore the app.','ডেমো মোড: এখনো ব্যাকএন্ড যুক্ত হয়নি। একটি ভূমিকা বেছে নিয়ে অ্যাপটি ঘুরে দেখুন।'],
+  demoLogin:['Demo mode: choose a role below.','ডেমো মোড: নিচে একটি ভূমিকা বেছে নিন।'],
+  asFree:['Free runner','ফ্রি রানার'], asPaid:['Paid runner','পেইড রানার'], asCoach:['Coach','কোচ'],
+  resetDemo:['Reset demo data','ডেমো ডেটা রিসেট'], resetDone:['Demo data reset','ডেমো ডেটা রিসেট হয়েছে'],
+  signupTitle:['Join Naz Running Academy','নাজ রানিং একাডেমিতে যোগ দিন'],
+  fullName:['Full name','পুরো নাম'], mobile:['Mobile number','মোবাইল নম্বর'], email:['Email','ইমেইল'],
+  pwHint:['Password (at least 6 characters)','পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)'],
+  choosePlan:['How do you want to start?','কীভাবে শুরু করতে চান?'],
+  freeDesc:['Log runs, track progress, first lessons free','দৌড় লগ, অগ্রগতি ট্র্যাকিং, প্রথম লেসনগুলো ফ্রি'],
+  paidNote:['Paid programs: coach approves your request, then you pay to start.','পেইড প্রোগ্রাম: কোচ অনুমোদন দিলে পেমেন্ট করে শুরু করবেন।'],
+  signupErr:['Enter your name, a mobile number or email, and a password of at least 6 characters.','নাম, মোবাইল নম্বর বা ইমেইল এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'],
+  welcome:['Welcome to NRA, {n}!','এনআরএ-তে স্বাগতম, {n}!'],
+  home:['Today','আজ'], plan:['Plan','প্ল্যান'], log:['Log','লগ'], learn:['Learn','শিখুন'], progress:['Progress','অগ্রগতি'],
+  overview:['Overview','সারসংক্ষেপ'], runners:['Runners','রানার'], tasks:['Tasks','টাস্ক'], billing:['Billing','বিলিং'],
+  coachHello:['Coach dashboard','কোচ ড্যাশবোর্ড'],
+  goodMorning:['Good morning','শুভ সকাল'], goodAfternoon:['Good afternoon','শুভ বিকেল'], goodEvening:['Good evening','শুভ সন্ধ্যা'],
+  ofGoal:['km of {g} km this week','এই সপ্তাহে {g} কিমি লক্ষ্যের মধ্যে'],
+  km:['km','কিমি'], perKm:['/km','/কিমি'],
+  streak:['Day streak','দিনের ধারা'], runsCount:['Runs','দৌড়'], timeLabel:['Time','সময়'],
+  todayTask:["Today's task from Coach","কোচের আজকের টাস্ক"],
+  noTaskToday:['No task today. Rest, or take an easy walk.','আজ কোনো টাস্ক নেই। বিশ্রাম নিন বা হালকা হাঁটুন।'],
+  markDone:['Mark as done','সম্পন্ন করুন'], done:['Done','সম্পন্ন'], notYet:['Not yet','এখনো না'],
+  howHard:['How hard did it feel?','কতটা কঠিন লেগেছে?'], easyMax:['1 = very easy · 10 = maximum','১ = খুব সহজ · ১০ = সর্বোচ্চ'],
+  commentCoach:['Comment for coach','কোচের জন্য মন্তব্য'], save:['Save','সংরক্ষণ'],
+  pickEffort:['Choose an effort rating.','পরিশ্রমের মান বেছে নিন।'], taskSaved:['Nice work! Coach will see it.','দারুণ! কোচ দেখতে পাবেন।'],
+  lockedTask:['Personal daily tasks from Coach Nazrul are part of every paid program.','কোচ নজরুলের ব্যক্তিগত দৈনিক টাস্ক প্রতিটি পেইড প্রোগ্রামের অংশ।'],
+  seePrograms:['See programs','প্রোগ্রাম দেখুন'],
+  quickLog:['Log a run','দৌড় লগ করুন'], recentRuns:['Recent runs','সাম্প্রতিক দৌড়'],
+  noRuns:['No runs yet. Log your first one!','এখনো কোনো দৌড় নেই। প্রথমটি লগ করুন!'],
+  challenge:['Community challenge','কমিউনিটি চ্যালেঞ্জ'],
+  challengeText:['Run 50 km this month with the NRA community.','এই মাসে এনআরএ কমিউনিটির সাথে ৫০ কিমি দৌড়ান।'],
+  join:['Join','যোগ দিন'], joined:['Joined','যোগ দিয়েছেন'],
+  stApproval:['Your request is waiting for coach approval. You can log runs meanwhile.','আপনার অনুরোধ কোচের অনুমোদনের অপেক্ষায়। এর মধ্যে দৌড় লগ করতে পারেন।'],
+  stPay:['Approved! Pay for your program to unlock coaching.','অনুমোদিত! কোচিং চালু করতে প্রোগ্রামের পেমেন্ট করুন।'],
+  stVerify:['Payment submitted. Coach is verifying it.','পেমেন্ট জমা হয়েছে। কোচ যাচাই করছেন।'],
+  payNow:['Pay now','এখনই পেমেন্ট'],
+  weekPlan:["This week's plan","এই সপ্তাহের প্ল্যান"],
+  planLocked:['In a paid program, Coach builds your plan week by week with pace zones from your time trials.','পেইড প্রোগ্রামে কোচ আপনার টাইম ট্রায়াল থেকে পেস জোনসহ সপ্তাহভিত্তিক প্ল্যান তৈরি করেন।'],
+  restDay:['Rest day','বিশ্রামের দিন'],
+  zonesTitle:['Your pace zones','আপনার পেস জোন'],
+  zonesFrom:['From your 5K best of {t}. A starting guide: your coach adjusts it to you.','আপনার ৫কে সেরা {t} থেকে। এটি শুরুর নির্দেশিকা: কোচ আপনার জন্য সমন্বয় করবেন।'],
+  noZones:['Log a 5K time trial to see your zones.','জোন দেখতে একটি ৫কে টাইম ট্রায়াল লগ করুন।'],
+  zEasy:['Easy','সহজ'], zSteady:['Steady','স্থির'], zTempo:['Tempo','টেম্পো'], zInt:['Interval','ইন্টারভাল'],
+  logTitle:['Log a run','দৌড় লগ করুন'], date:['Date','তারিখ'], distance:['Distance (km)','দূরত্ব (কিমি)'],
+  duration:['Time (h:mm:ss or mm:ss)','সময় (ঘ:মিমি:সেসে বা মিমি:সেসে)'],
+  type:['Type','ধরন'], effort:['Effort','পরিশ্রম'], pace:['Pace','পেস'],
+  tEasy:['Easy','সহজ'], tLong:['Long run','লং রান'], tTempo:['Tempo','টেম্পো'], tInterval:['Interval','ইন্টারভাল'], tRace:['Race','রেস'], tTt:['Time trial','টাইম ট্রায়াল'],
+  notes:['Notes: how did it feel?','নোট: কেমন লাগল?'], painFlag:['I felt pain or discomfort','ব্যথা বা অস্বস্তি অনুভব করেছি'],
+  saveRun:['Save run','দৌড় সংরক্ষণ করুন'], runSaved:['Run saved. Great work!','দৌড় সংরক্ষিত হয়েছে। দারুণ!'],
+  badInput:['Check the distance and time.','দূরত্ব ও সময় যাচাই করুন।'],
+  history:['History','ইতিহাস'], deleted:['Run deleted','দৌড় মুছে ফেলা হয়েছে'], undo:['Undo','ফিরিয়ে আনুন'], del:['Delete run','দৌড় মুছুন'],
+  pain:['Pain','ব্যথা'],
+  learnTitle:['Premium Athlete Education','প্রিমিয়াম অ্যাথলিট এডুকেশন'],
+  learnSub:['24 lessons with Coach Nazrul','কোচ নজরুলের সাথে ২৪টি লেসন'],
+  watchedN:['{n} of 24 watched','২৪টির মধ্যে {n}টি দেখা হয়েছে'],
+  freeTag:['Free','ফ্রি'], paidTag:['Paid','পেইড'], watched:['Watched','দেখা হয়েছে'],
+  lessonN:['Lesson {n}','লেসন {n}'],
+  videoSoon:['The video appears here once it is uploaded.','ভিডিও আপলোড হলে এখানে দেখা যাবে।'],
+  markWatched:['Mark as watched','দেখা হয়েছে চিহ্নিত করুন'], unmark:['Mark as not watched','না দেখা চিহ্নিত করুন'],
+  allTime:['All-time distance','মোট দূরত্ব'], avgPace:['Average pace','গড় পেস'],
+  weeklyKm:['Weekly distance','সাপ্তাহিক দূরত্ব'], last8:['Last 8 weeks, km','গত ৮ সপ্তাহ, কিমি'],
+  pbs:['Personal bests','ব্যক্তিগত সেরা'], half:['Half','হাফ'], badges:['Badges','ব্যাজ'],
+  b1:['First run','প্রথম দৌড়'], b10:['10 runs','১০টি দৌড়'], b50:['50 km total','মোট ৫০ কিমি'], b100:['100 km total','মোট ১০০ কিমি'], bStreak:['3-day streak','৩ দিনের ধারা'], bRace:['First race or trial','প্রথম রেস বা ট্রায়াল'],
+  me:['Profile','প্রোফাইল'], membership:['Membership','মেম্বারশিপ'], program:['Program','প্রোগ্রাম'], validTill:['Active until','মেয়াদ'],
+  language:['Language','ভাষা'], changePw:['Change password','পাসওয়ার্ড পরিবর্তন'], signOut:['Sign out','সাইন আউট'],
+  pwDemo:['Password changes work once the backend is connected.','ব্যাকএন্ড যুক্ত হলে পাসওয়ার্ড পরিবর্তন কাজ করবে।'],
+  freeTier:['Free runner','ফ্রি রানার'], paidTier:['Paid runner','পেইড রানার'], renew:['Renew membership','মেম্বারশিপ নবায়ন'],
+  switchRole:['Switch demo role','ডেমো ভূমিকা বদলান'], headCoach:['Head coach','হেড কোচ'],
+  programsTitle:['Choose your program','আপনার প্রোগ্রাম বেছে নিন'], perMonth:['/month','/মাস'],
+  whatYouGet:['Every paid program includes','প্রতিটি পেইড প্রোগ্রামে থাকছে'],
+  ben1:['Personal plan and daily tasks from Coach','কোচের ব্যক্তিগত প্ল্যান ও দৈনিক টাস্ক'],
+  ben2:['Feedback on your runs','আপনার দৌড়ের ফিডব্যাক'],
+  ben3:['All 24 education lessons','২৪টি এডুকেশন লেসন'],
+  ben4:['Pace zones from your time trials','টাইম ট্রায়াল থেকে পেস জোন'],
+  sendReq:['Send request to coach','কোচকে অনুরোধ পাঠান'], reqSent:['Request sent. Coach will review it.','অনুরোধ পাঠানো হয়েছে। কোচ দেখবেন।'],
+  payTitle:['Pay for your program','প্রোগ্রামের পেমেন্ট'], months:['How many months?','কত মাস?'], monthsN:['{n} mo','{n} মাস'],
+  save12:['12 months saves {p}%','১২ মাসে {p}% সাশ্রয়'], total:['Total','মোট'],
+  online:['Online','অনলাইন'], manual:['bKash TrxID','বিকাশ TrxID'],
+  onlineText:['Card, bKash, Nagad, Rocket and internet banking through SSLCommerz. Your program starts automatically.','SSLCommerz-এর মাধ্যমে কার্ড, বিকাশ, নগদ, রকেট ও ইন্টারনেট ব্যাংকিং। প্রোগ্রাম স্বয়ংক্রিয়ভাবে চালু হবে।'],
+  onlineBtn:['Continue to secure checkout','নিরাপদ পেমেন্টে যান'],
+  onlineDemo:['Online checkout opens here once SSLCommerz is connected.','SSLCommerz যুক্ত হলে এখানে অনলাইন পেমেন্ট খুলবে।'],
+  sendTo:['Send {a} by bKash Send Money to:','বিকাশ সেন্ড মানি করে {a} পাঠান এই নম্বরে:'],
+  copy:['Copy','কপি'], copied:['Number copied','নম্বর কপি হয়েছে'],
+  trxid:['Transaction ID (TrxID)','ট্রানজেকশন আইডি (TrxID)'], fromNumber:['Number you paid from','যে নম্বর থেকে পাঠিয়েছেন'],
+  submitPay:['Submit payment','পেমেন্ট জমা দিন'], paySubmitted:['Payment submitted. Coach will verify it soon.','পেমেন্ট জমা হয়েছে। কোচ শিগগিরই যাচাই করবেন।'],
+  trxUsed:['This TrxID has already been used.','এই TrxID আগেই ব্যবহার হয়েছে।'], fillAll:['Please fill in every field.','সব ঘর পূরণ করুন।'],
+  samplePrices:['Sample prices for the demo.','ডেমোর জন্য নমুনা মূল্য।'], sampleData:['Sample runners and runs for the demo.','ডেমোর জন্য নমুনা রানার ও দৌড়।'],
+  close:['Close','বন্ধ'],
+  stActive:['Runners','রানার'], stPaid:['Paid','পেইড'], stFree:['Free','ফ্রি'], stDoneToday:['Tasks done today','আজ সম্পন্ন টাস্ক'],
+  needsYou:['Needs your attention','আপনার মনোযোগ প্রয়োজন'],
+  alApproval:['{n} waiting for approval','{n} জন অনুমোদনের অপেক্ষায়'],
+  alPay:['{n} payment(s) to verify','{n}টি পেমেন্ট যাচাই বাকি'],
+  alPain:['{name} reported pain on {d}','{name} {d} তারিখে ব্যথার কথা জানিয়েছেন'],
+  alHigh:['{name} rated a task {e}/10','{name} একটি টাস্কে {e}/১০ দিয়েছেন'],
+  allClear:['All clear. Nothing is waiting.','সব ঠিক আছে। কিছু বাকি নেই।'],
+  latest:['Latest runner activity','রানারদের সর্বশেষ কার্যকলাপ'],
+  fAll:['All','সব'], fPaid:['Paid','পেইড'], fFree:['Free','ফ্রি'], fPending:['Pending','অপেক্ষমাণ'],
+  search:['Search runners','রানার খুঁজুন'], noMatch:['No runners match.','কোনো রানার মেলেনি।'],
+  approve:['Approve','অনুমোদন'], decline:['Decline','বাতিল'], approved:['Approved. They can pay now.','অনুমোদিত। এখন তারা পেমেন্ট করতে পারবেন।'], declined:['Request declined','অনুরোধ বাতিল হয়েছে'],
+  lastRun:['Last run {d}','শেষ দৌড় {d}'], neverRan:['No runs yet','এখনো দৌড় নেই'],
+  s_free:['Free','ফ্রি'], s_approval:['Awaiting approval','অনুমোদনের অপেক্ষায়'], s_pay:['Awaiting payment','পেমেন্টের অপেক্ষায়'], s_verify:['Payment to verify','পেমেন্ট যাচাই বাকি'], s_paid:['Paid','পেইড'],
+  assignTitle:['Assign a task','টাস্ক দিন'], toRunners:['To (paid runners)','কাকে (পেইড রানার)'], selectAll:['Select all','সবাই'],
+  fromLib:['Start from a library workout','লাইব্রেরি ওয়ার্কআউট থেকে শুরু'], chooseOne:['Choose…','বেছে নিন…'],
+  taskText:['Task','টাস্ক'], assign:['Assign task','টাস্ক দিন'],
+  assigned:['Task assigned to {n} runner(s)','{n} জন রানারকে টাস্ক দেওয়া হয়েছে'],
+  pickRunner:['Choose at least one runner and write the task.','অন্তত একজন রানার বেছে নিন এবং টাস্ক লিখুন।'],
+  todayTasks:["Today's tasks","আজকের টাস্ক"], noTasksToday:['No tasks for today yet.','আজকের জন্য এখনো টাস্ক নেই।'],
+  toVerify:['Payments to verify','যাচাই বাকি পেমেন্ট'],
+  checkStatement:['Check the TrxID and amount against your bKash statement before you verify.','যাচাইয়ের আগে বিকাশ স্টেটমেন্টের সাথে TrxID ও টাকার পরিমাণ মিলিয়ে নিন।'],
+  verify:['Verify','যাচাই'], reject:['Reject','বাতিল'], verified:['Verified. Membership is active.','যাচাই হয়েছে। মেম্বারশিপ চালু।'], rejected:['Payment rejected. The runner can resubmit.','পেমেন্ট বাতিল। রানার আবার জমা দিতে পারবেন।'],
+  noPayments:['No payments waiting.','কোনো পেমেন্ট অপেক্ষায় নেই।'], recentPayments:['Recent payments','সাম্প্রতিক পেমেন্ট'],
+  pricesTitle:['Program prices','প্রোগ্রামের মূল্য'], amount:['Amount','পরিমাণ'], from:['From','প্রেরক'], submitted:['Submitted','জমা'],
+  loading:['Loading…','লোড হচ্ছে…'],
+  badLogin:['Wrong login ID or password.','লগইন আইডি বা পাসওয়ার্ড ভুল।'],
+  emailNotConfirmed:['Please confirm your email first. Check your inbox.','আগে ইমেইল নিশ্চিত করুন। ইনবক্স দেখুন।'],
+  confirmEmail:['Account created! Confirm your email from your inbox, then sign in.','অ্যাকাউন্ট তৈরি হয়েছে! ইনবক্স থেকে ইমেইল নিশ্চিত করে সাইন ইন করুন।'],
+  emailNeeded:['An email address is needed to create your account.','অ্যাকাউন্ট খুলতে ইমেইল ঠিকানা লাগবে।'],
+  errGeneric:['Something went wrong. Please try again.','কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।'],
+  errNotAllowed:['You are not allowed to do this.','আপনার এটি করার অনুমতি নেই।'],
+  loginTaken:['That login ID is already taken.','এই লগইন আইডি আগেই নেওয়া হয়েছে।'],
+  badLoginId:['Login ID: 3–40 small letters, numbers, dot, dash or underscore.','লগইন আইডি: ৩–৪০টি ছোট হাতের অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর।'],
+  pwShort:['Password must be at least 6 characters.','পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'],
+  programClosed:['This program is not open right now.','এই প্রোগ্রামটি এখন বন্ধ আছে।'],
+  badTrx:['Check the TrxID: 6–30 letters and numbers.','TrxID যাচাই করুন: ৬–৩০টি অক্ষর ও সংখ্যা।'],
+  payOk:['Payment successful. Your program is active!','পেমেন্ট সফল। আপনার প্রোগ্রাম চালু!'],
+  payPending:['Payment received. Coach will confirm it.','পেমেন্ট পাওয়া গেছে। কোচ নিশ্চিত করবেন।'],
+  payFail:['Payment was not completed.','পেমেন্ট সম্পন্ন হয়নি।'],
+  stExpired:['Your membership has ended. Renew to keep your coaching.','আপনার মেম্বারশিপের মেয়াদ শেষ। কোচিং চালু রাখতে নবায়ন করুন।'],
+  addRunner:['Add runner','রানার যোগ করুন'], loginIdLbl:['Login ID (e.g. rahim01)','লগইন আইডি (যেমন rahim01)'], loginLbl:['Login ID','লগইন আইডি'],
+  startPw:['Starting password','প্রাথমিক পাসওয়ার্ড'], createLogin:['Create login','লগইন তৈরি করুন'],
+  runnerCreated:['Login created. Send these details to the runner:','লগইন তৈরি হয়েছে। রানারকে এই তথ্য পাঠান:'],
+  copyMsg:['Copy message','মেসেজ কপি করুন'], msgCopied:['Message copied','মেসেজ কপি হয়েছে'], addAnother:['Add another','আরেকজন যোগ করুন'],
+  coachAddNote:['With a program chosen, the runner skips approval and can pay straight away.','প্রোগ্রাম বেছে দিলে রানার অনুমোদন ছাড়াই সরাসরি পেমেন্ট করতে পারবেন।'],
+  resetPw:['Reset password','পাসওয়ার্ড রিসেট'], newPw:['New password','নতুন পাসওয়ার্ড'], pwChanged:['Password changed','পাসওয়ার্ড পরিবর্তন হয়েছে'],
+  pwReset:['Password reset. Send the new one to the runner.','পাসওয়ার্ড রিসেট হয়েছে। নতুনটি রানারকে পাঠান।'],
+  editSettings:['Prices and payment settings','মূল্য ও পেমেন্ট সেটিংস'], openLbl:['Open','চালু'],
+  bkashLbl:['bKash number','বিকাশ নম্বর'], discountLbl:['12-month discount (%)','১২ মাসের ছাড় (%)'],
+  sslczLbl:['Offer online payment (SSLCommerz)','অনলাইন পেমেন্ট চালু (SSLCommerz)'],
+  saveSettings:['Save settings','সেটিংস সংরক্ষণ'], saved:['Saved','সংরক্ষিত হয়েছে'],
+  watchVideo:['Watch video','ভিডিও দেখুন'], weeklyGoal:['Weekly goal (km)','সাপ্তাহিক লক্ষ্য (কিমি)'], goalSaved:['Goal updated','লক্ষ্য আপডেট হয়েছে'],
+  freeOption:['Free (no program)','ফ্রি (প্রোগ্রাম ছাড়া)'], appLink:['App','অ্যাপ'],
+  thisWeek:['This week','এই সপ্তাহ'], weekTasks:["This week's tasks","এই সপ্তাহের টাস্ক"]
+};
+
+const PROGRAMS = [
+  {k:'absolute-beginner', n:['Absolute Beginner','একদম নতুন'], d:['Walk–run to your first 5K','হাঁটা-দৌড় থেকে প্রথম ৫কে']},
+  {k:'recreational-runner', n:['Recreational Runner','রিক্রিয়েশনাল রানার'], d:['Steady progress at 5K to 10K','৫কে থেকে ১০কে-তে ধারাবাহিক উন্নতি']},
+  {k:'marathon-enthusiast', n:['Marathon Enthusiast','ম্যারাথন এন্থুসিয়াস্ট'], d:['Half and full marathon build-up','হাফ ও ফুল ম্যারাথন প্রস্তুতি']},
+  {k:'professional-athlete', n:['Professional Athlete','প্রফেশনাল অ্যাথলিট'], d:['Race-focused high-performance coaching','রেস-কেন্দ্রিক হাই-পারফরম্যান্স কোচিং']}
+];
+
+const LESSONS = [
+  ['Welcome to Naz Running Academy','নাজ রানিং একাডেমিতে স্বাগতম'],
+  ['Training Fundamentals','ট্রেনিংয়ের মূল ভিত্তি'],
+  ['Understanding Training Plan, Workout Types & Zones','ট্রেনিং প্ল্যান, ওয়ার্কআউটের ধরন ও জোন'],
+  ['Running Technique, Posture, Cadence, Stride Length & Breathing','দৌড়ের কৌশল, ভঙ্গি, ক্যাডেন্স, স্ট্রাইড ও শ্বাস-প্রশ্বাস'],
+  ['Athlete Assessment, Goal Setting & Progress Tracking','অ্যাথলিট মূল্যায়ন, লক্ষ্য নির্ধারণ ও অগ্রগতি ট্র্যাকিং'],
+  ['Pre-Run Preparation & Dynamic Warm-Up','দৌড়ের আগের প্রস্তুতি ও ডাইনামিক ওয়ার্ম-আপ'],
+  ['Essential Running Drills','প্রয়োজনীয় রানিং ড্রিল'],
+  ['Main Training Session Execution','মূল ট্রেনিং সেশন সম্পাদন'],
+  ['Cool-Down','কুল-ডাউন'],
+  ['Static Stretching, Mobility & Flexibility','স্ট্যাটিক স্ট্রেচিং, মোবিলিটি ও নমনীয়তা'],
+  ['Kenyan-Inspired Strength & Conditioning','কেনিয়ান-অনুপ্রাণিত স্ট্রেংথ ও কন্ডিশনিং'],
+  ['Strength Progression, Plyometrics & Injury Risk Management','স্ট্রেংথ অগ্রগতি, প্লাইওমেট্রিক্স ও ইনজুরি ঝুঁকি ব্যবস্থাপনা'],
+  ['Recovery, Sleep & Fatigue Management','রিকভারি, ঘুম ও ক্লান্তি ব্যবস্থাপনা'],
+  ['Hydration, Electrolytes & Fueling','হাইড্রেশন, ইলেক্ট্রোলাইট ও জ্বালানি'],
+  ['Nutrition for Runners','রানারদের পুষ্টি'],
+  ['Pre-Race Preparation, Tapering & Race Strategy','রেসের আগের প্রস্তুতি, টেপারিং ও রেস কৌশল'],
+  ['Race Day Preparation, Checklist & Marathon Execution','রেস ডে প্রস্তুতি, চেকলিস্ট ও ম্যারাথন সম্পাদন'],
+  ['Post-Race Recovery, Nutrition & Return to Training','রেস-পরবর্তী রিকভারি, পুষ্টি ও ট্রেনিংয়ে ফেরা'],
+  ['Race Performance Analysis, Personal Best Review & Goal Resetting','রেস পারফরম্যান্স বিশ্লেষণ, পিবি পর্যালোচনা ও নতুন লক্ষ্য'],
+  ['Mental Toughness, Motivation & Race Psychology for Runners','মানসিক দৃঢ়তা, অনুপ্রেরণা ও রেস মনোবিজ্ঞান'],
+  ['Common Running Injuries, Prevention & When to Seek Help','সাধারণ রানিং ইনজুরি, প্রতিরোধ ও কখন সাহায্য নেবেন'],
+  ['Running Gear, Shoes, GPS Watches & Essential Equipment','রানিং গিয়ার, জুতা, জিপিএস ঘড়ি ও প্রয়োজনীয় সরঞ্জাম'],
+  ['Building Long-Term Running Consistency, Training Habits & Lifestyle Balance','দীর্ঘমেয়াদি ধারাবাহিকতা, ট্রেনিং অভ্যাস ও জীবনের ভারসাম্য'],
+  ['Your Long-Term Running Journey, Graduation & Next Steps','আপনার দীর্ঘ রানিং যাত্রা, গ্র্যাজুয়েশন ও পরবর্তী ধাপ']
+];
+
+const LIB = [
+  {en:'Easy run 6 km in Zone 2, then 6 × 20 s strides',bn:'জোন ২-এ ৬ কিমি সহজ দৌড়, তারপর ৬ × ২০ সেকেন্ড স্ট্রাইড'},
+  {en:'Warm-up 2 km, 5 × 1 km at interval pace with 2 min jog between, cool-down 2 km',bn:'ওয়ার্ম-আপ ২ কিমি, ইন্টারভাল পেসে ৫ × ১ কিমি (মাঝে ২ মিনিট জগ), কুল-ডাউন ২ কিমি'},
+  {en:'Tempo: 2 km easy, 20 min at tempo pace, 2 km easy',bn:'টেম্পো: ২ কিমি সহজ, টেম্পো পেসে ২০ মিনিট, ২ কিমি সহজ'},
+  {en:'Long run 14 km easy, last 2 km at steady pace',bn:'১৪ কিমি সহজ লং রান, শেষ ২ কিমি স্থির পেসে'},
+  {en:'Rest day: mobility and 20 min stretching (Lesson 10)',bn:'বিশ্রামের দিন: মোবিলিটি ও ২০ মিনিট স্ট্রেচিং (লেসন ১০)'},
+  {en:'Strength: Kenyan-inspired circuit, 3 rounds (Lesson 11)',bn:'স্ট্রেংথ: কেনিয়ান-অনুপ্রাণিত সার্কিট, ৩ রাউন্ড (লেসন ১১)'},
+  {en:'Easy run 5 km, relaxed and conversational',bn:'৫ কিমি সহজ দৌড়, আরামে কথা বলার মতো গতিতে'}
+];
+
+/* ---------- helpers ---------- */
+let S, UI = {sheet:null, f:{}, up:{}, q:'', cf:'all', undo:null};
+const L = () => S.lang === 'bn' ? 1 : 0;
+const t = (k, v) => { let s = (T[k] || [k, k])[L()]; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
+const BN = '০১২৩৪৫৬৭৮৯';
+const dg = s => L() ? String(s).replace(/\d/g, d => BN[d]) : String(s);
+const toLat = s => String(s ?? '').replace(/[০-৯]/g, c => BN.indexOf(c));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10); };
+const TODAY = iso(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+const weekStart = s => { const d = new Date(s + 'T00:00:00'); return addDays(s, -((d.getDay() + 6) % 7)); };
+const loc = () => L() ? 'bn-BD' : 'en-GB';
+const fdate = (s, o) => new Date(s + 'T00:00:00').toLocaleDateString(loc(), o || {weekday:'short', day:'numeric', month:'short'});
+const num = (n, d = 1) => dg((+n).toFixed(d));
+const two = x => String(x).padStart(2, '0');
+const dur = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return dg(h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`); };
+const pace = spk => { if (!isFinite(spk) || spk <= 0) return '–'; const m = Math.floor(spk / 60), s = Math.round(spk % 60); return dg(s === 60 ? `${m + 1}:00` : `${m}:${two(s)}`); };
+const money = n => '৳' + Number(n).toLocaleString(L() ? 'bn-BD' : 'en-IN');
+const parseDur = s => { const p = toLat(s).trim().split(':').map(Number); if (p.length < 2 || p.length > 3 || p.some(x => isNaN(x) || x < 0)) return 0; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; };
+const sum = (a, k) => a.reduce((s, x) => s + (+x[k] || 0), 0);
+const first = n => String(n || '').trim().split(/\s+/)[0];
+const prog = k => PROGRAMS.find(p => p.k === k);
+const pname = k => k && prog(k) ? prog(k).n[L()] : t('freeTier');
+const price = (k, m) => { const p = C.prices[k] || 0; return m === 12 ? Math.round(p * 12 * (1 - C.discount12 / 100)) : p * m; };
+const meR = () => S.runners.find(r => r.id === S.me);
+const byId = id => S.runners.find(r => r.id === id);
+const txt = o => (o && (L() ? o.bn : o.en)) || (o && o.en) || '';
+const TYPES = ['easy','long','tempo','interval','race','tt'];
+const tName = k => t('t' + k[0].toUpperCase() + k.slice(1));
+
+const sv = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  home: sv('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  cal: sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  plus: sv('<path d="M12 5v14M5 12h14"/>'),
+  book: sv('<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>'),
+  chart: sv('<path d="M5 20V11M11 20V5M17 20v-7M2 20h20"/>'),
+  grid: sv('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  users: sv('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
+  clip: sv('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/>'),
+  wallet: sv('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>'),
+  lock: sv('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  check: sv('<path d="M5 12.5l4.5 4.5L19 7"/>'),
+  play: sv('<path d="M8 5v14l11-7z" fill="currentColor"/>'),
+  trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  run: sv('<circle cx="14" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M10 15l-2-3"/>'),
+  whistle: sv('<circle cx="9" cy="14" r="5"/><path d="M12 10l9-3v4l-6 1M9 14h.01"/>'),
+  star: sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
+  alert: sv('<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>')
+};
+
+/* ---------- demo data (replace with Supabase calls when live) ---------- */
+function rng(seed){ return () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; }; }
+function genRuns(id, perWeek, base, pace0, seed){
+  const r = rng(seed), runs = [];
+  for (let i = 56; i >= 1; i--) if (r() < perWeek / 7) {
+    const km = +(base * (0.7 + r() * 0.9)).toFixed(1), p = pace0 * (0.96 + r() * 0.14);
+    runs.push({id:id + '-' + i, date:addDays(TODAY, -i), km, sec:Math.round(km * p), type: km > base * 1.4 ? 'long' : (r() < .2 ? 'tempo' : 'easy'), effort: Math.round(3 + r() * 4), notes:'', pain:false});
+  }
+  return runs;
+}
+function seed(lang){
+  const mk = (id, name, program, stage, goalKm, runs) => ({id, name, program, stage, goalKm, runs, validTill: stage === 'paid' ? addDays(TODAY, 18 + id.length * 5) : null, joined: addDays(TODAY, -120)});
+  const rahim = genRuns('ra', 5, 8, 330, 11); rahim.push({id:'ra-tt', date:addDays(TODAY, -20), km:5, sec:1385, type:'tt', effort:9, notes:'', pain:false}, {id:'ra-10', date:addDays(TODAY, -34), km:10, sec:3010, type:'race', effort:8, notes:'', pain:false});
+  const fat = genRuns('fa', 3, 5, 410, 23); fat.push({id:'fa-p', date:addDays(TODAY, -2), km:4.2, sec:1760, type:'easy', effort:6, notes:'Knee felt sore near the end', pain:true});
+  const runners = [
+    mk('rahim','Rahim Uddin','marathon-enthusiast','paid',40,rahim),
+    mk('fatema','Fatema Akter','recreational-runner','paid',20,fat),
+    mk('arif','Arif Hossain','professional-athlete','paid',70,genRuns('ar',6,12,280,37)),
+    mk('tanvir','Tanvir Hasan',null,'free',15,genRuns('ta',3,4.5,420,41)),
+    mk('mehedi','Mehedi Hasan',null,'free',10,genRuns('me',2,3.5,450,53)),
+    mk('nusrat','Nusrat Jahan','absolute-beginner','approval',8,genRuns('nu',1,2.5,500,61)),
+    mk('sadia','Sadia Islam','recreational-runner','verify',15,genRuns('sa',3,4,430,71))
+  ];
+  runners.forEach(r => r.runs.sort((a, b) => a.date < b.date ? -1 : 1));
+  const tasks = [], ws = weekStart(TODAY), pat = [4,1,0,2,5,3,6], rr = rng(99);
+  runners.filter(r => r.stage === 'paid').forEach(r => pat.forEach((li, d) => {
+    const date = addDays(ws, d), past = date < TODAY, ok = past && rr() > .2;
+    tasks.push({id:r.id + '-t' + d, runner:r.id, date, text:LIB[li], done:ok, effort: ok ? Math.round(4 + rr() * 4) : 0, comment:''});
+  }));
+  const ft = tasks.find(x => x.runner === 'fatema' && x.done); if (ft) { ft.effort = 9; ft.comment = 'Left knee sore after 4 km'; }
+  const payments = [
+    {id:'p1', runner:'sadia', program:'recreational-runner', months:3, amount:price('recreational-runner',3), trx:'BKA7Q2M9XZ', from:'017••••4521', date:TODAY, status:'pending'},
+    {id:'p0', runner:'rahim', program:'marathon-enthusiast', months:1, amount:price('marathon-enthusiast',1), trx:'BKC81LMN02', from:'018••••3307', date:addDays(TODAY,-12), status:'verified'}
+  ];
+  return {lang: lang || 'bn', role:null, me:null, view:'login', tab:'home', runners, tasks, payments, watched:{rahim:[1,2,3,4,5,6], tanvir:[1]}, joined:{rahim:true}};
+}
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.runners) return s; } catch(e) {} return null; }
+function save(){ try { localStorage.setItem('nra-lang', S.lang); if (DEMO) localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+
+/* ---------- derived ---------- */
+const weekRuns = r => r.runs.filter(x => x.date >= weekStart(TODAY));
+const dates = r => new Set(r.runs.map(x => x.date));
+function streak(r){ const ds = dates(r); let d = ds.has(TODAY) ? TODAY : addDays(TODAY, -1), n = 0; while (ds.has(d)) { n++; d = addDays(d, -1); } return n; }
+function maxStreak(r){ const ds = [...dates(r)].sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
+function best(r, d){ const c = r.runs.filter(x => x.km >= d && x.km <= d * 1.03); return c.sort((a, b) => a.sec / a.km - b.sec / b.km)[0]; }
+const isPaid = r => r.stage === 'paid' && (!r.validTill || r.validTill >= TODAY);
+const isHead = () => S.role === 'coach' && S.coachRole !== 'assistant';
+const tasksFor = (id, date) => S.tasks.filter(x => x.runner === id && x.date === date);
+
+/* ---------- small parts ---------- */
+const logo = () => C.logoUrl ? `<img class="logo" src="${esc(C.logoUrl)}" alt="NRA">` : `<span class="mark" aria-label="NRA">NRA</span>`;
+const langBtn = () => `<button class="pill-btn" data-act="lang" aria-label="${L() ? 'Switch to English' : 'বাংলায় দেখুন'}">${L() ? 'English' : 'বাংলা'}</button>`;
+function top(title){
+  const nm = S.role === 'coach' ? (S.coachName || C.coachName) : (meR() || {}).name;
+  return `<header class="top">${logo()}<h1>${esc(title)}</h1>${langBtn()}<button class="avatar" data-act="sheet" data-s="me" aria-label="${t('me')}">${esc((nm || '?').trim()[0])}</button></header>`;
+}
+const nav = (tabs, cur) => `<nav class="nav" style="grid-template-columns:repeat(${tabs.length},minmax(0,1fr))">${tabs.map(([k, ic]) => `<button class="${k === cur ? 'on' : ''}${k === 'log' ? ' fab' : ''}" data-act="tab" data-t="${k}"${k === cur ? ' aria-current="page"' : ''}><span class="ic">${ic}</span>${t(k)}</button>`).join('')}</nav>`;
+const stageTag = s => `<span class="tag ${s === 'paid' ? 'paid' : s === 'free' ? 'free' : 'wait'}">${t('s_' + s)}</span>`;
+const lockCard = (title, msg) => `<section class="card lockc gap"><div class="row"><span class="lk">${IC.lock}</span><div class="grow"><h2 style="margin:0 0 2px">${title}</h2><p class="muted small">${msg}</p></div></div><button class="btn gold" data-act="sheet" data-s="upgrade">${t('seePrograms')}</button></section>`;
+function ring(pct){
+  const p = Math.max(0, Math.min(100, pct));
+  return `<svg viewBox="0 0 240 140" role="img" aria-label="${Math.round(p)}%">
+    <rect x="12" y="12" width="216" height="116" rx="58" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="16"/>
+    <rect x="34" y="34" width="172" height="72" rx="36" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5" stroke-dasharray="3 6"/>
+    <rect x="12" y="12" width="216" height="116" rx="58" fill="none" stroke="#E8B931" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="${p < .5 ? '0 100' : p + ' 100'}"/>
+  </svg>`;
+}
+function runItem(x, del){
+  return `<div class="item"><div class="kbox"><b>${num(x.km)}</b><small>${t('km')}</small></div>
+    <div class="grow"><b>${tName(x.type)}</b> ${x.pain ? `<span class="tag warn">${t('pain')}</span>` : ''}<div class="muted tiny">${fdate(x.date)} · ${t('effort')} ${dg(x.effort)}/${dg(10)}</div>${x.notes ? `<div class="tiny">${esc(x.notes)}</div>` : ''}</div>
+    <div class="right"><b class="num" style="font-size:18px">${pace(x.sec / x.km)}</b><div class="muted tiny">${t('perKm')} · ${dur(x.sec)}</div></div>
+    ${del ? `<button class="x" data-act="delrun" data-id="${esc(x.id)}" aria-label="${t('del')}">${IC.trash}</button>` : ''}</div>`;
+}
+const runList = (runs, del) => runs.length ? runs.map(x => runItem(x, del)).join('') : `<div class="empty">${t('noRuns')}</div>`;
+function stageBanner(r){
+  if (r.stage === 'approval') return `<div class="banner"><span class="lk">${IC.clip}</span><p>${t('stApproval')}</p></div>`;
+  if (r.stage === 'pay') return `<div class="banner"><span class="lk">${IC.wallet}</span><p>${t('stPay')}</p><button class="btn sm gold" data-act="sheet" data-s="upgrade">${t('payNow')}</button></div>`;
+  if (r.stage === 'verify') return `<div class="banner"><span class="lk">${IC.wallet}</span><p>${t('stVerify')}</p></div>`;
+  if (r.stage === 'paid' && !isPaid(r)) return `<div class="banner"><span class="lk">${IC.wallet}</span><p>${t('stExpired')}</p><button class="btn sm gold" data-act="sheet" data-s="upgrade">${t('renew')}</button></div>`;
+  return '';
+}
+
+/* ---------- auth views ---------- */
+function vLogin(){
+  return `<section class="auth-hero"><div class="row between">${logo()}${langBtn()}</div>
+    <svg class="trackart" viewBox="0 0 400 190" aria-hidden="true">
+      ${[0,1,2,3].map(i => `<rect x="${14 + i * 16}" y="${14 + i * 16}" width="${372 - i * 32}" height="${162 - i * 32}" rx="${81 - i * 16}" fill="none" stroke="rgba(255,255,255,${.22 - i * .04})" stroke-width="1.5"/>`).join('')}
+      <rect x="14" y="14" width="372" height="162" rx="81" fill="none" stroke="#E8B931" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="62 100"/>
+      <circle cx="96" cy="176" r="9" fill="#E8B931"/><circle cx="96" cy="176" r="16" fill="none" stroke="#E8B931" stroke-opacity=".35" stroke-width="2"/>
+      <text x="200" y="102" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="40">NRA</text>
+    </svg>
+    <h1>${t('app')}</h1><p>${t('slogan')}</p></section>
+  <main>
+    <form id="f-login" class="card gap" novalidate><h2 style="margin:0">${t('signIn')}</h2>
+      <label class="f">${t('loginId')}<input name="login" autocomplete="username" autocapitalize="none"></label>
+      <label class="f">${t('password')}<input name="pw" type="password" autocomplete="current-password"></label>
+      <button class="btn">${t('signIn')}</button><p class="muted tiny">${t('forgot')}</p></form>
+    ${DEMO ? `<section class="card"><p class="muted small">${t('demoNote')}</p><div class="demo3">
+      <button data-act="demo" data-r="free">${IC.run}${t('asFree')}</button>
+      <button data-act="demo" data-r="paid">${IC.star}${t('asPaid')}</button>
+      <button data-act="demo" data-r="coach">${IC.whistle}${t('asCoach')}</button></div></section>` : ''}
+    <button class="link" data-act="go" data-v="signup">${t('newHere')} <b>${t('createAccount')}</b></button>
+    ${DEMO ? `<button class="link tiny muted" data-act="reset">${t('resetDemo')}</button>` : ''}
+  </main>`;
+}
+function vSignup(){
+  const pre = UI.preProgram || 'free';
+  const opt = (k, n, d, pr) => `<label class="opt"><input type="radio" name="plan" value="${k}"${pre === k ? ' checked' : ''}><div class="grow"><b>${n}</b><span>${d}</span></div>${pr ? `<span class="price">${pr}</span>` : `<span class="tag free">${t('freeTag')}</span>`}</label>`;
+  return `<header class="top"><button class="pill-btn" data-act="go" data-v="login" aria-label="${t('close')}">←</button><h1>${t('createAccount')}</h1>${langBtn()}</header>
+  <main><form id="f-signup" class="gap" novalidate>
+    <section class="card gap"><h2 style="margin:0">${t('signupTitle')}</h2>
+      <label class="f">${t('fullName')}<input name="name" autocomplete="name"></label>
+      <div class="two"><label class="f">${t('mobile')}<input name="mobile" type="tel" inputmode="tel" autocomplete="tel"></label>
+      <label class="f">${t('email')}${DEMO ? '' : ' *'}<input name="email" type="email" autocomplete="email" autocapitalize="none"></label></div>
+      <label class="f">${t('pwHint')}<input name="pw" type="password" autocomplete="new-password"></label></section>
+    <section class="card gap"><h2 style="margin:0">${t('choosePlan')}</h2>
+      ${opt('free', t('freeTier'), t('freeDesc'))}
+      ${PROGRAMS.filter(p => p.open !== false).map(p => opt(p.k, p.n[L()], p.d[L()], money(C.prices[p.k]) + t('perMonth'))).join('')}
+      <p class="muted tiny">${t('paidNote')}${DEMO ? ' ' + t('samplePrices') : ''}</p></section>
+    <button class="btn gold">${t('createAccount')}</button>
+    <button type="button" class="link" data-act="go" data-v="login">${t('haveAccount')} <b>${t('signIn')}</b></button>
+  </form></main>`;
+}
+
+/* ---------- runner views ---------- */
+const RV = {
+  home(){
+    const me = meR(), wk = weekRuns(me), km = sum(wk, 'km'), h = new Date().getHours();
+    const g = h < 12 ? 'goodMorning' : h < 17 ? 'goodAfternoon' : 'goodEvening';
+    let today;
+    if (!isPaid(me)) today = lockCard(t('todayTask'), t('lockedTask'));
+    else {
+      const ts = tasksFor(me.id, TODAY);
+      today = `<section class="card gap"><div class="row between"><h2 style="margin:0">${t('todayTask')}</h2><span class="tag paid">${esc(pname(me.program))}</span></div>
+      ${ts.length ? ts.map(x => `<div class="task"><p>${esc(txt(x.text))}</p>${x.done
+        ? `<div class="row"><span class="tag ok">${IC.check} ${t('done')}</span><span class="muted tiny">${t('effort')} ${dg(x.effort)}/${dg(10)}</span></div>`
+        : `<button class="btn" data-act="taskdone" data-id="${esc(x.id)}">${IC.check} ${t('markDone')}</button>`}</div>`).join('') : `<div class="empty">${t('noTaskToday')}</div>`}</section>`;
+    }
+    const mkm = sum(me.runs.filter(x => x.date.slice(0, 7) === TODAY.slice(0, 7)), 'km'), j = S.joined[me.id];
+    return `${stageBanner(me)}
+    <section class="card hero"><p class="hi">${t(g)}, <b>${esc(first(me.name))}</b></p>
+      <div class="ring">${ring(km / me.goalKm * 100)}<div class="ring-c"><b class="num big">${num(km)}</b><span>${t('ofGoal', {g:dg(me.goalKm)})}</span></div></div>
+      <div class="stats"><div class="stat"><b>${dg(wk.length)}</b><span>${t('runsCount')}</span></div><div class="stat"><b>${dur(sum(wk, 'sec'))}</b><span>${t('timeLabel')}</span></div><div class="stat"><b>${dg(streak(me))}</b><span>${t('streak')}</span></div></div></section>
+    ${today}
+    <button class="btn gold" data-act="tab" data-t="log">${IC.plus} ${t('quickLog')}</button>
+    <section class="card gap"><div class="row between"><h2 style="margin:0">${t('challenge')}</h2><button class="btn sm ${j ? 'ghost' : ''}" data-act="join">${j ? IC.check + ' ' + t('joined') : t('join')}</button></div>
+      <p class="small">${t('challengeText')}</p>
+      <div class="meter"><i style="width:${Math.min(100, mkm / 50 * 100)}%"></i></div>
+      <p class="muted tiny num" style="font-size:15px">${num(mkm)} / ${dg(50)} ${t('km')}</p></section>
+    <section class="card"><h2>${t('recentRuns')}</h2>${runList(me.runs.slice(-3).reverse(), false)}</section>`;
+  },
+  plan(){
+    const me = meR(), ws = weekStart(TODAY), days = [...Array(7)].map((_, i) => addDays(ws, i));
+    const strip = (paid) => `<div class="week">${days.map(d => { const ts = paid ? tasksFor(me.id, d) : []; const st = ts.length ? (ts.every(x => x.done) ? 'done' : 'todo') : '';
+      return `<div class="day${d === TODAY ? ' today' : ''}">${fdate(d, {weekday:'short'})}<b>${dg(+d.slice(8))}</b><div class="dot ${st}"></div></div>`; }).join('')}</div>`;
+    if (!isPaid(me)) return `${stageBanner(me)}${lockCard(t('weekPlan'), t('planLocked'))}
+      <section class="card fade" aria-hidden="true"><h2>${t('weekPlan')}</h2>${strip(false)}${[0,1,2].map(i => `<div class="pday"><div class="d">${fdate(days[i], {weekday:'short'})}</div><div>${esc(txt(LIB[[4,1,0][i]]))}</div></div>`).join('')}</section>`;
+    const pb = best(me, 5), p = pb ? pb.sec / pb.km : 0;
+    const Z = [['zEasy','#13A898',1.22,1.35],['zSteady','#394587',1.12,1.20],['zTempo','#E8B931',1.04,1.09],['zInt','#D9434A',0.96,1.01]];
+    return `<section class="card gap"><h2 style="margin:0">${t('weekPlan')}</h2>${strip(true)}
+      <div>${days.map(d => { const ts = tasksFor(me.id, d);
+        return `<div class="pday${d === TODAY ? ' now' : ''}"><div class="d">${fdate(d, {weekday:'short'})}<div class="muted tiny" style="font-weight:400">${fdate(d, {day:'numeric', month:'short'})}</div></div>
+        <div class="gap" style="gap:6px">${ts.length ? ts.map(x => `<div>${esc(txt(x.text))}</div><div>${x.done ? `<span class="tag ok">${IC.check} ${t('done')}</span>` : d < TODAY ? `<span class="tag free">${t('notYet')}</span>` : d === TODAY ? `<button class="btn sm" data-act="taskdone" data-id="${esc(x.id)}">${t('markDone')}</button>` : ''}</div>`).join('') : `<span class="muted">${t('restDay')}</span>`}</div></div>`; }).join('')}</div></section>
+    <section class="card"><h2>${t('zonesTitle')}</h2>${p ? `<p class="muted tiny" style="margin-bottom:6px">${t('zonesFrom', {t:dur(pb.sec)})}</p>
+      ${Z.map(([k, c, lo, hi]) => `<div class="zone"><i style="background:${c}"></i><b>${t(k)}</b><span class="num" style="font-size:19px;font-weight:600">${pace(p * lo)}–${pace(p * hi)} <span class="muted tiny">${t('perKm')}</span></span></div>`).join('')}` : `<div class="empty">${t('noZones')}</div>`}</section>`;
+  },
+  log(){
+    const me = meR();
+    return `<form id="f-log" class="card gap" novalidate><h2 style="margin:0">${t('logTitle')}</h2>
+      <label class="f">${t('date')}<input name="date" type="date" value="${TODAY}" max="${TODAY}"></label>
+      <div class="two"><label class="f">${t('distance')}<input name="km" inputmode="decimal" placeholder="5.0"></label>
+      <label class="f">${t('duration')}<input name="time" inputmode="numeric" placeholder="28:30"></label></div>
+      <div class="row between" style="background:var(--soft);border-radius:12px;padding:10px 14px"><span class="muted small">${t('pace')}</span><b class="num" style="font-size:24px" id="pace-out">– ${t('perKm')}</b></div>
+      <fieldset style="border:0;margin:0;padding:0" class="gap"><legend class="muted small" style="font-weight:500;margin-bottom:6px">${t('type')}</legend>
+        <div class="chips">${TYPES.map((k, i) => `<label class="chip"><input class="sr" type="radio" name="type" value="${k}"${i ? '' : ' checked'}>${tName(k)}</label>`).join('')}</div></fieldset>
+      <label class="f">${t('effort')}: <b id="eff-out" style="color:var(--ink)">${dg(5)}/${dg(10)}</b><input name="effort" type="range" min="1" max="10" value="5"><span class="tiny">${t('easyMax')}</span></label>
+      <label class="f">${t('notes')}<textarea name="notes"></textarea></label>
+      <label class="row small" style="min-height:44px"><input type="checkbox" name="pain">${t('painFlag')}</label>
+      <button class="btn gold">${t('saveRun')}</button></form>
+    <section class="card"><h2>${t('history')}</h2>${runList(me.runs.slice().reverse(), true)}</section>`;
+  },
+  learn(){
+    const me = meR(), w = S.watched[me.id] || [];
+    return `<section class="card hero gap"><div><h2 style="margin:0;font-size:20px">${t('learnTitle')}</h2><p class="small" style="opacity:.85">${t('learnSub')}</p></div>
+      <div class="meter"><i style="width:${w.length / 24 * 100}%;background:#E8B931"></i></div><p class="tiny" style="opacity:.85">${t('watchedN', {n:dg(w.length)})}</p></section>
+    <section class="card" style="padding-block:6px">${LESSONS.map((l, i) => { const n = i + 1, open = isPaid(me) || n <= C.freeLessons, seen = w.includes(n);
+      return `<button class="lesson${open ? '' : ' lock'}" data-act="lesson" data-n="${n}"><span class="ln${seen ? ' w' : ''}">${seen ? IC.check : dg(two(n))}</span><span class="tt">${esc(l[L()])}</span>${open ? (n <= C.freeLessons && !isPaid(me) ? `<span class="tag free">${t('freeTag')}</span>` : '') : `<span class="lk" style="width:36px;height:36px">${IC.lock}</span>`}</button>`; }).join('')}</section>`;
+  },
+  progress(){
+    const me = meR(), all = sum(me.runs, 'km'), ws = weekStart(TODAY);
+    const wk = [...Array(8)].map((_, i) => { const s = addDays(ws, -7 * (7 - i)), e = addDays(s, 7); return {s, km: sum(me.runs.filter(x => x.date >= s && x.date < e), 'km')}; });
+    const mx = Math.max(1, ...wk.map(x => x.km));
+    const pb = [[5,'5K'],[10,'10K'],[21.1,t('half')]].map(([d, l]) => { const b = best(me, d); return `<div><span class="muted tiny">${dg(l)}</span><b>${b ? dur(b.sec) : '–'}</b><span class="muted tiny">${b ? fdate(b.date, {day:'numeric', month:'short'}) : '&nbsp;'}</span></div>`; }).join('');
+    const B = [['b1', me.runs.length >= 1], ['b10', me.runs.length >= 10], ['bStreak', maxStreak(me) >= 3], ['b50', all >= 50], ['b100', all >= 100], ['bRace', me.runs.some(x => x.type === 'race' || x.type === 'tt')]];
+    return `<section class="card"><div class="tot"><div><b>${num(all, 0)}</b><span>${t('allTime')} (${t('km')})</span></div><div><b>${dg(me.runs.length)}</b><span>${t('runsCount')}</span></div><div><b>${all ? pace(sum(me.runs, 'sec') / all) : '–'}</b><span>${t('avgPace')}</span></div></div></section>
+    <section class="card"><h2 style="margin-bottom:0">${t('weeklyKm')}</h2><p class="muted tiny">${t('last8')}</p>
+      <div class="bars">${wk.map((x, i) => `<div class="${i === 7 ? 'cur' : ''}"><em>${num(x.km, 0)}</em><i style="height:${x.km / mx * 78}%"></i><small>${dg(+x.s.slice(8))}/${dg(+x.s.slice(5, 7))}</small></div>`).join('')}</div></section>
+    <section class="card"><h2>${t('pbs')}</h2><div class="pb">${pb}</div></section>
+    <section class="card"><h2>${t('badges')}</h2><div class="badges">${B.map(([k, ok]) => `<div class="badge${ok ? ' got' : ''}"><div class="medal">${ok ? IC.star : IC.lock}</div>${t(k)}</div>`).join('')}</div></section>`;
+  }
+};
+const RTABS = [['home', IC.home], ['plan', IC.cal], ['log', IC.plus], ['learn', IC.book], ['progress', IC.chart]];
+
+/* ---------- coach views ---------- */
+const CV = {
+  overview(){
+    const R = S.runners, paid = R.filter(isPaid), td = S.tasks.filter(x => x.date === TODAY);
+    const ap = R.filter(r => r.stage === 'approval').length, pp = S.payments.filter(p => p.status === 'pending').length;
+    const al = [];
+    if (ap) al.push(`<button class="alert" data-act="cfgo" data-v="pending"><span class="ic2 tag wait">${IC.users}</span><span class="grow">${t('alApproval', {n:dg(ap)})}</span>›</button>`);
+    if (pp) al.push(`<button class="alert" data-act="tab" data-t="billing"><span class="ic2 tag paid">${IC.wallet}</span><span class="grow">${t('alPay', {n:dg(pp)})}</span>›</button>`);
+    R.forEach(r => { const p = r.runs.filter(x => x.pain && x.date >= addDays(TODAY, -7)).pop(); if (p) al.push(`<button class="alert" data-act="sheet" data-s="runner" data-id="${esc(r.id)}"><span class="ic2 tag warn">${IC.alert}</span><span class="grow">${t('alPain', {name:esc(first(r.name)), d:fdate(p.date, {day:'numeric', month:'short'})})}</span>›</button>`); });
+    S.tasks.filter(x => x.done && x.effort >= 9 && x.date >= addDays(TODAY, -7)).forEach(x => { const r = byId(x.runner); if (r) al.push(`<button class="alert" data-act="sheet" data-s="runner" data-id="${esc(r.id)}"><span class="ic2 tag warn">${IC.alert}</span><span class="grow">${t('alHigh', {name:esc(first(r.name)), e:dg(x.effort)})}${x.comment ? `<span class="muted tiny" style="display:block">“${esc(x.comment)}”</span>` : ''}</span>›</button>`); });
+    const act = R.flatMap(r => r.runs.map(x => ({...x, who:r}))).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6);
+    return `<section class="card hero gap"><p class="hi">${isHead() ? t('headCoach') : t('asCoach')}, <b>${esc(S.coachName || C.coachName)}</b></p>
+      <div class="kpi"><div><b>${dg(R.length)}</b><span>${t('stActive')}</span></div><div><b>${dg(paid.length)}</b><span>${t('stPaid')}</span></div><div><b>${dg(R.filter(r => r.stage === 'free').length)}</b><span>${t('stFree')}</span></div><div><b>${dg(td.filter(x => x.done).length)}/${dg(td.length)}</b><span>${t('stDoneToday')}</span></div></div></section>
+    <section class="card gap"><h2 style="margin:0">${t('needsYou')}</h2>${al.length ? al.join('') : `<div class="empty">${t('allClear')}</div>`}</section>
+    <section class="card"><h2>${t('latest')}</h2>${act.map(x => `<div class="item"><span class="ini">${esc(x.who.name[0])}</span><div class="grow"><b>${esc(x.who.name)}</b> ${x.pain ? `<span class="tag warn">${t('pain')}</span>` : ''}<div class="muted tiny">${tName(x.type)} · ${fdate(x.date)}</div></div><div class="right"><b class="num" style="font-size:18px">${num(x.km)} ${t('km')}</b><div class="muted tiny">${pace(x.sec / x.km)}${t('perKm')}</div></div></div>`).join('')}
+      ${DEMO ? `<p class="muted tiny" style="margin-top:8px">${t('sampleData')}</p>` : ''}</section>`;
+  },
+  runners(){
+    const F = [['all','fAll'],['paid','fPaid'],['free','fFree'],['pending','fPending']];
+    return `<button class="btn gold" data-act="sheet" data-s="addrunner">${IC.plus} ${t('addRunner')}</button>
+    <section class="card gap"><label class="sr" for="q">${t('search')}</label><input id="q" type="search" placeholder="${t('search')}" value="${esc(UI.q)}">
+      <div class="chips">${F.map(([k, l]) => `<button class="chip${UI.cf === k ? ' on' : ''}" data-act="cf" data-v="${k}">${t(l)}</button>`).join('')}</div></section>
+    <section class="card" id="rlist" style="padding-block:6px">${runnerRows()}</section>`;
+  },
+  tasks(){
+    const paid = S.runners.filter(isPaid), td = S.tasks.filter(x => x.date === TODAY);
+    return `<form id="f-assign" class="card gap" novalidate><h2 style="margin:0">${t('assignTitle')}</h2>
+      <label class="f">${t('date')}<input name="date" type="date" value="${TODAY}" min="${TODAY}"></label>
+      <fieldset style="border:0;margin:0;padding:0"><legend class="muted small" style="font-weight:500;margin-bottom:6px">${t('toRunners')}</legend>
+        <div class="chips">${paid.map(r => `<label class="chip"><input class="sr" type="checkbox" name="rid" value="${esc(r.id)}">${esc(r.name)}</label>`).join('')}<button type="button" class="chip" data-act="selall">${t('selectAll')}</button></div></fieldset>
+      <label class="f">${t('fromLib')}<select id="lib"><option value="">${t('chooseOne')}</option>${LIB.map((x, i) => `<option value="${i}">${esc(txt(x))}</option>`).join('')}</select></label>
+      <label class="f">${t('taskText')}<textarea name="text" id="task-text"></textarea></label>
+      <button class="btn gold">${t('assign')}</button></form>
+    <section class="card"><h2>${t('todayTasks')}</h2>${td.length ? td.map(x => { const r = byId(x.runner) || {name:'?'}; return `<div class="item"><span class="ini">${esc(r.name[0])}</span><div class="grow"><b>${esc(r.name)}</b><div class="tiny">${esc(txt(x.text))}</div>${x.comment ? `<div class="muted tiny">“${esc(x.comment)}”</div>` : ''}</div><div class="right">${x.done ? `<span class="tag ok">${t('done')} · ${dg(x.effort)}/${dg(10)}</span>` : `<span class="tag free">${t('notYet')}</span>`}</div></div>`; }).join('') : `<div class="empty">${t('noTasksToday')}</div>`}</section>`;
+  },
+  billing(){
+    const pend = S.payments.filter(p => p.status === 'pending'), rest = S.payments.filter(p => p.status === 'verified' || p.status === 'rejected').slice(-6).reverse();
+    const kv = p => `<dl class="kv"><dt>${t('program')}</dt><dd>${esc(pname(p.program))} · ${t('monthsN', {n:dg(p.months)})}</dd><dt>${t('amount')}</dt><dd class="num" style="font-size:18px">${money(p.amount)}</dd><dt>TrxID</dt><dd>${esc(p.trx)}</dd><dt>${t('from')}</dt><dd>${esc(dg(p.from))}</dd><dt>${t('submitted')}</dt><dd>${fdate(p.date)}</dd></dl>`;
+    return `<section class="card gap"><h2 style="margin:0">${t('toVerify')}</h2><p class="muted tiny">${t('checkStatement')}</p>
+      ${pend.length ? pend.map(p => `<div class="pay"><div class="row"><span class="ini">${esc((byId(p.runner) || {name:'?'}).name[0])}</span><b class="grow">${esc((byId(p.runner) || {name:'?'}).name)}</b></div>${kv(p)}<div class="two"><button class="btn red sm" style="width:100%" data-act="reject" data-id="${esc(p.id)}">${t('reject')}</button><button class="btn sm" style="width:100%" data-act="verify" data-id="${esc(p.id)}">${IC.check} ${t('verify')}</button></div></div>`).join('') : `<div class="empty">${t('noPayments')}</div>`}</section>
+    <section class="card"><h2>${t('recentPayments')}</h2>${rest.length ? rest.map(p => `<div class="item"><div class="grow"><b>${esc((byId(p.runner) || {name:'?'}).name)}</b><div class="muted tiny">${fdate(p.date)} · ${esc(p.trx)}</div></div><div class="right"><b class="num">${money(p.amount)}</b><div>${p.status === 'verified' ? `<span class="tag ok">${t('verify')}</span>` : `<span class="tag warn">${t('reject')}</span>`}</div></div></div>`).join('') : `<div class="empty">${t('noPayments')}</div>`}</section>
+    <form id="f-settings" class="card gap" novalidate><h2 style="margin:0">${t('editSettings')}</h2>
+      <div>${PROGRAMS.map(p => `<div class="setrow"><span class="small"><b>${p.n[L()]}</b><span class="muted tiny" style="display:block">${t('perMonth').replace('/', '')} (৳)</span></span>
+        <input type="number" name="price-${p.k}" min="0" step="50" value="${C.prices[p.k] || 0}" aria-label="${esc(p.n[L()])}">
+        <label class="row tiny" style="gap:6px"><input type="checkbox" name="open-${p.k}"${p.open !== false ? ' checked' : ''}>${t('openLbl')}</label></div>`).join('')}</div>
+      <div class="two"><label class="f">${t('bkashLbl')}<input name="bkash" type="tel" value="${esc(C.bkashNumber)}"></label>
+      <label class="f">${t('discountLbl')}<input name="disc" type="number" min="0" max="90" value="${C.discount12}"></label></div>
+      <label class="row small" style="min-height:44px"><input type="checkbox" name="sslcz"${C.sslcz ? ' checked' : ''}>${t('sslczLbl')}</label>
+      ${DEMO ? `<p class="muted tiny">${t('samplePrices')}</p>` : ''}
+      <button class="btn">${t('saveSettings')}</button></form>`;
+  }
+};
+const CTABS = [['overview', IC.grid], ['runners', IC.users], ['tasks', IC.clip], ['billing', IC.wallet]];
+function runnerRows(){
+  const q = UI.q.trim().toLowerCase();
+  const rs = S.runners.filter(r => (UI.cf === 'all' || (UI.cf === 'paid' && isPaid(r)) || (UI.cf === 'free' && r.stage === 'free') || (UI.cf === 'pending' && ['approval','pay','verify'].includes(r.stage))) && (!q || r.name.toLowerCase().includes(q)));
+  if (!rs.length) return `<div class="empty" style="margin:10px 0">${t('noMatch')}</div>`;
+  return rs.map(r => { const lr = r.runs[r.runs.length - 1];
+    return `<div class="item${r.stage === 'approval' && isHead() ? ' wrap' : ''}"><span class="ini">${esc(r.name[0])}</span><button class="grow link" style="text-align:start;padding:0" data-act="sheet" data-s="runner" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><div class="muted tiny">${esc(pname(r.program))} · ${lr ? t('lastRun', {d:fdate(lr.date, {day:'numeric', month:'short'})}) : t('neverRan')}</div></button>
+    ${r.stage === 'approval' && isHead() ? `<div class="acts"><button class="btn sm red" data-act="decline" data-id="${esc(r.id)}">${t('decline')}</button><button class="btn sm" data-act="approve" data-id="${esc(r.id)}">${t('approve')}</button></div>` : stageTag(r.stage)}</div>`; }).join('');
+}
+
+/* ---------- sheets ---------- */
+const SH = {
+  me(){
+    const coach = S.role === 'coach', r = meR();
+    return `<h2>${t('me')}</h2>
+    <div class="row"><span class="ini" style="width:56px;height:56px;font-size:22px">${esc(((coach ? S.coachName || C.coachName : r.name) || '?')[0])}</span><div class="grow"><b style="font-size:18px">${esc(coach ? S.coachName || C.coachName : r.name)}</b><div>${coach ? `<span class="tag paid">${isHead() ? t('headCoach') : t('asCoach')}</span>` : stageTag(r.stage)}</div></div></div>
+    ${!coach ? `<dl class="kv card"><dt>${t('program')}</dt><dd>${esc(pname(r.program))}</dd>${r.validTill ? `<dt>${t('validTill')}</dt><dd>${fdate(r.validTill, {day:'numeric', month:'long', year:'numeric'})}</dd>` : ''}</dl>
+      <form id="f-goal" class="row" novalidate><label class="f grow">${t('weeklyGoal')}<input data-k="goal" type="number" min="1" max="500" step="1" inputmode="numeric" value="${esc(UI.f.goal ?? r.goalKm)}"></label><button class="btn sm ghost" style="align-self:end;min-height:50px">${t('save')}</button></form>
+      ${r.stage === 'free' ? `<button class="btn gold" data-act="sheet" data-s="upgrade">${t('seePrograms')}</button>` : r.stage === 'paid' || r.stage === 'pay' ? `<button class="btn gold" data-act="sheet" data-s="upgrade">${r.stage === 'paid' ? t('renew') : t('payNow')}</button>` : ''}` : ''}
+    <div class="gap" style="gap:6px"><span class="muted small">${t('language')}</span><div class="seg"><button class="${L() ? 'on' : ''}" data-act="setlang" data-v="bn">বাংলা</button><button class="${L() ? '' : 'on'}" data-act="setlang" data-v="en">English</button></div></div>
+    <button class="btn line" data-act="pw">${t('changePw')}</button>
+    ${DEMO ? `<div class="gap" style="gap:6px"><span class="muted small">${t('switchRole')}</span><div class="demo3" style="margin:0"><button data-act="demo" data-r="free">${IC.run}${t('asFree')}</button><button data-act="demo" data-r="paid">${IC.star}${t('asPaid')}</button><button data-act="demo" data-r="coach">${IC.whistle}${t('asCoach')}</button></div></div>` : ''}
+    <button class="btn red" data-act="signout">${t('signOut')}</button>
+    <button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  upgrade(){
+    const r = meR(), U = UI.up;
+    const ben = `<div class="gap" style="gap:8px"><b class="small">${t('whatYouGet')}</b>${['ben1','ben2','ben3','ben4'].map(k => `<div class="row small" style="gap:8px"><span style="color:var(--teal)">${IC.check}</span>${t(k)}</div>`).join('')}</div>`;
+    if (r.stage === 'approval') return `<h2>${t('programsTitle')}</h2><div class="banner"><p>${t('stApproval')}</p></div><button class="btn ghost" data-act="close">${t('close')}</button>`;
+    if (r.stage === 'verify') return `<h2>${t('payTitle')}</h2><div class="banner"><p>${t('stVerify')}</p></div><button class="btn ghost" data-act="close">${t('close')}</button>`;
+    if (r.stage === 'free') return `<h2>${t('programsTitle')}</h2>
+      ${PROGRAMS.filter(p => p.open !== false).map(p => `<button class="opt${U.program === p.k ? ' on' : ''}" data-act="up-prog" data-v="${p.k}" aria-pressed="${U.program === p.k}"><div class="grow"><b>${p.n[L()]}</b><span>${p.d[L()]}</span></div><span class="price">${money(C.prices[p.k])}<span class="muted tiny" style="font-family:inherit">${t('perMonth')}</span></span></button>`).join('')}
+      ${DEMO ? `<p class="muted tiny">${t('samplePrices')}</p>` : ''}${ben}
+      <p class="muted tiny">${t('paidNote')}</p><button class="btn gold" data-act="req">${t('sendReq')}</button><button class="btn ghost" data-act="close">${t('close')}</button>`;
+    const amt = price(r.program, U.months);
+    return `<h2>${r.stage === 'paid' ? t('renew') : t('payTitle')}</h2>
+      <div class="row between card" style="padding:12px 14px"><b>${esc(pname(r.program))}</b><span class="price">${money(C.prices[r.program])}<span class="muted tiny" style="font-family:inherit">${t('perMonth')}</span></span></div>
+      <div class="gap" style="gap:6px"><span class="muted small">${t('months')}</span><div class="chips">${[1,3,6,12].map(m => `<button class="chip${U.months === m ? ' on' : ''}" data-act="up-mon" data-v="${m}">${t('monthsN', {n:dg(m)})}</button>`).join('')}</div><span class="tiny muted">${t('save12', {p:dg(C.discount12)})}</span></div>
+      <div class="row between"><span class="muted">${t('total')}</span><b class="price" style="font-size:30px">${money(amt)}</b></div>
+      ${DEMO || C.sslcz ? `<div class="seg"><button class="${U.method === 'online' ? 'on' : ''}" data-act="up-meth" data-v="online">${t('online')}</button><button class="${U.method === 'manual' ? 'on' : ''}" data-act="up-meth" data-v="manual">${t('manual')}</button></div>` : ''}
+      ${U.method === 'online' && (DEMO || C.sslcz) ? `<p class="small muted">${t('onlineText')}</p><button class="btn gold" data-act="online">${t('onlineBtn')}</button>`
+      : `<form id="f-pay" class="gap" novalidate><p class="small">${t('sendTo', {a:'<b>' + money(amt) + '</b>'})}</p>
+        <div class="row card" style="padding:10px 14px"><b class="grow num" style="font-size:22px">${esc(dg(C.bkashNumber))}</b><button type="button" class="btn sm ghost" data-act="copy">${t('copy')}</button></div>
+        <label class="f">${t('trxid')}<input data-k="trx" value="${esc(UI.f.trx)}" autocapitalize="characters" autocomplete="off"></label>
+        <label class="f">${t('fromNumber')}<input data-k="from" value="${esc(UI.f.from)}" type="tel" inputmode="tel"></label>
+        <button class="btn gold">${t('submitPay')}</button></form>`}<button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  lesson(s){
+    const n = +s.n, w = S.watched[S.me] || [], seen = w.includes(n);
+    return `<span class="muted small">${t('lessonN', {n:dg(two(n))})}</span><h2>${esc(LESSONS[n - 1][L()])}</h2>
+      ${(() => { const u = (S.videos || {})[n] || ''; return /^https:\/\//i.test(u)
+        ? `<a class="video" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener"><div><div class="pl">${IC.play}</div><p class="small"><b>${t('watchVideo')}</b></p></div></a>`
+        : `<div class="video"><div><div class="pl">${IC.play}</div><p class="small" style="opacity:.85">${t('videoSoon')}</p></div></div>`; })()}
+      <button class="btn ${seen ? 'line' : ''}" data-act="watched" data-n="${n}">${seen ? t('unmark') : IC.check + ' ' + t('markWatched')}</button><button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  taskdone(s){
+    const x = S.tasks.find(k => k.id === s.id);
+    if (!x) return `<button class="btn ghost" data-act="close">${t('close')}</button>`;
+    return `<h2>${t('markDone')}</h2><div class="task"><p>${esc(txt(x.text))}</p></div>
+      <div class="gap" style="gap:6px"><b>${t('howHard')}</b><span class="tiny muted">${t('easyMax')}</span>
+      <div class="chips">${[...Array(10)].map((_, i) => `<button class="chip${UI.f.eff === i + 1 ? ' on' : ''}" style="min-width:48px;justify-content:center" data-act="eff" data-v="${i + 1}" aria-pressed="${UI.f.eff === i + 1}">${dg(i + 1)}</button>`).join('')}</div></div>
+      <label class="f">${t('commentCoach')}<textarea data-k="tc">${esc(UI.f.tc)}</textarea></label>
+      <button class="btn gold" data-act="savetask" data-id="${esc(x.id)}">${t('save')}</button><button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  runner(s){
+    const r = byId(s.id); if (!r) return '';
+    const wk = weekRuns(r), ts = S.tasks.filter(x => x.runner === r.id && x.date >= weekStart(TODAY));
+    return `<div class="row"><span class="ini" style="width:56px;height:56px;font-size:22px">${esc(r.name[0])}</span><div class="grow"><h2>${esc(r.name)}</h2><div>${stageTag(r.stage)} <span class="muted tiny">${esc(pname(r.program))}</span></div></div></div>
+      <dl class="kv card">${r.email ? `<dt>${t('loginLbl')}</dt><dd>${esc(r.email.endsWith('@' + C.loginDomain) ? r.email.split('@')[0] : r.email)}</dd>` : ''}<dt>${t('thisWeek')}</dt><dd class="num" style="font-size:18px">${num(sum(wk, 'km'))} / ${dg(r.goalKm)} ${t('km')}</dd>${r.validTill ? `<dt>${t('validTill')}</dt><dd>${fdate(r.validTill, {day:'numeric', month:'short', year:'numeric'})}</dd>` : ''}</dl>
+      ${r.stage === 'approval' && isHead() ? `<div class="two"><button class="btn red" data-act="decline" data-id="${esc(r.id)}">${t('decline')}</button><button class="btn" data-act="approve" data-id="${esc(r.id)}">${t('approve')}</button></div>` : ''}
+      ${ts.length ? `<div><b>${t('weekTasks')}</b>${ts.map(x => `<div class="item"><div class="grow tiny"><b>${fdate(x.date, {weekday:'short'})}</b> · ${esc(txt(x.text))}${x.comment ? `<div class="muted">“${esc(x.comment)}”</div>` : ''}</div>${x.done ? `<span class="tag ok">${dg(x.effort)}/${dg(10)}</span>` : `<span class="tag free">${t('notYet')}</span>`}</div>`).join('')}</div>` : ''}
+      <div><b>${t('recentRuns')}</b>${runList(r.runs.slice(-5).reverse(), false)}</div>
+      <form id="f-reset" class="row" novalidate data-id="${esc(r.id)}"><label class="f grow">${t('resetPw')}<input data-k="rp" type="text" autocomplete="off" placeholder="${t('newPw')}" value="${esc(UI.f.rp)}"></label><button class="btn sm" style="align-self:end;min-height:50px">${t('save')}</button></form>
+      <button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  pw(){
+    return `<h2>${t('changePw')}</h2><form id="f-pw" class="gap" novalidate>
+      <label class="f">${t('newPw')}<input data-k="pw1" type="password" autocomplete="new-password" value="${esc(UI.f.pw1)}"></label>
+      <button class="btn gold">${t('save')}</button></form><button class="btn ghost" data-act="close">${t('close')}</button>`;
+  },
+  addrunner(){
+    const c = UI.f.created;
+    if (c) return `<h2>${t('addRunner')}</h2><p class="small">${t('runnerCreated')}</p><div class="msgbox">${esc(c.msg)}</div>
+      <button class="btn gold" data-act="copymsg">${t('copyMsg')}</button><button class="btn line" data-act="newlogin">${t('addAnother')}</button><button class="btn ghost" data-act="close">${t('close')}</button>`;
+    return `<h2>${t('addRunner')}</h2><form id="f-addrunner" class="gap" novalidate>
+      <label class="f">${t('fullName')}<input data-k="an" value="${esc(UI.f.an)}" autocomplete="off"></label>
+      <label class="f">${t('mobile')}<input data-k="am" type="tel" value="${esc(UI.f.am)}" autocomplete="off"></label>
+      <div class="two"><label class="f">${t('loginIdLbl')}<input data-k="al" value="${esc(UI.f.al)}" autocapitalize="none" autocomplete="off"></label>
+      <label class="f">${t('startPw')}<input data-k="ap" value="${esc(UI.f.ap)}" autocomplete="off"></label></div>
+      <label class="f">${t('program')}<select data-k="aprog">${['', ...PROGRAMS.map(p => p.k)].map(k => `<option value="${k}"${(UI.f.aprog || '') === k ? ' selected' : ''}>${k ? esc(prog(k).n[L()]) : t('freeOption')}</option>`).join('')}</select></label>
+      <p class="muted tiny">${t('coachAddNote')}</p>
+      <button class="btn gold">${t('createLogin')}</button></form><button class="btn ghost" data-act="close">${t('close')}</button>`;
+  }
+};
+
+/* ---------- render ---------- */
+const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
+function render(){
+  document.documentElement.lang = L() ? 'bn' : 'en';
+  if (S.view === 'app' && S.role === 'runner' && !meR()) { S.view = 'login'; S.role = null; }
+  if (S.view === 'app' && !S.role) S.view = 'login';
+  let h;
+  if (S.view === 'login') h = vLogin();
+  else if (S.view === 'signup') h = vSignup();
+  else if (S.view === 'loading') h = `<div class="loading">${logo()}<p>${t('loading')}</p></div>`;
+  else if (S.role === 'coach') { const tabs = isHead() ? CTABS : CTABS.filter(x => x[0] !== 'billing'); let k = S.tab in CV ? S.tab : 'overview'; if (!tabs.some(x => x[0] === k)) k = 'overview'; S.tab = k; h = top(t(k === 'overview' ? 'coachHello' : k)) + `<main>${CV[k]()}</main>` + nav(tabs, k); }
+  else { const k = S.tab in RV ? S.tab : 'home'; S.tab = k; h = top(k === 'home' ? t('app') : t(k)) + `<main>${RV[k]()}</main>` + nav(RTABS, k); }
+  $app.innerHTML = h;
+  renderSheet(); save();
+}
+function renderSheet(){
+  const s = UI.sheet;
+  if (!s || !SH[s.type]) { $sheet.innerHTML = ''; document.body.style.overflow = ''; return; }
+  const scroll = $sheet.querySelector('.sheet')?.scrollTop || 0;
+  $sheet.innerHTML = `<div class="sheet-wrap" data-act="closebg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${SH[s.type](s)}</div></div>`;
+  $sheet.querySelector('.sheet').scrollTop = scroll;
+  document.body.style.overflow = 'hidden';
+}
+let tt;
+function toast(msg, undo){
+  clearTimeout(tt);
+  $toast.innerHTML = `<div class="toast"><span>${msg}</span>${undo ? `<button data-act="undo">${t('undo')}</button>` : ''}</div>`;
+  tt = setTimeout(() => { $toast.innerHTML = ''; }, undo ? 5000 : 3000);
+}
+const openSheet = (type, extra) => { UI.sheet = {type, ...extra}; UI.f = {}; if (type === 'upgrade') { const r = meR(); UI.up = {program: (r && r.program) || 'recreational-runner', months:1, method:'manual'}; } renderSheet(); };
+const closeSheet = () => { UI.sheet = null; renderSheet(); };
+function enter(role){
+  S.role = role === 'coach' ? 'coach' : 'runner';
+  if (role === 'free') S.me = 'tanvir'; if (role === 'paid') S.me = 'rahim'; S.coachRole = 'head'; S.coachName = C.coachName;
+  S.view = 'app'; S.tab = S.role === 'coach' ? 'overview' : 'home'; UI.sheet = null; window.scrollTo(0, 0); render();
+}
+
+/* ---------- backend (Supabase) — used only when supabaseUrl is set ---------- */
+const LIVE = !DEMO;
+const SUPA_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+let sb = null;
+const chk = r => { if (r && r.error) throw r.error; return r ? r.data : null; };
+const ERRS = {TRX_USED:'trxUsed', NOT_ALLOWED:'errNotAllowed', 'Invalid login credentials':'badLogin', 'Email not confirmed':'emailNotConfirmed',
+  LOGIN_TAKEN:'loginTaken', BAD_LOGIN:'badLoginId', BAD_PASSWORD:'pwShort', 'Password should be':'pwShort', PROGRAM_CLOSED:'programClosed', BAD_TRX:'badTrx', SSLCZ_OFF:'onlineDemo'};
+function errText(e){ const m = String((e && e.message) || e || ''); for (const k in ERRS) if (m.includes(k)) return t(ERRS[k]); return t('errGeneric') + (m ? ' (' + esc(m.slice(0, 90)) + ')' : ''); }
+async function callFn(name, body){
+  const {data, error} = await sb.functions.invoke(name, {body});
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch(_) {} throw new Error(m); }
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+async function fetchAll(make){ let out = [], from = 0; for (;;) { const d = chk(await make().range(from, from + 999)); out = out.concat(d); if (d.length < 1000) return out; from += 1000; } }
+const localDay = ts => iso(new Date(ts));
+async function loadPublic(){
+  const [pr, st] = await Promise.all([sb.from('programs').select('*').order('sort'), sb.from('settings').select('*').eq('id', 1).maybeSingle()]);
+  chk(pr).forEach(p => { C.prices[p.key] = p.monthly_price; const x = prog(p.key); if (x) { x.n = [p.name_en, p.name_bn]; x.d = [p.desc_en, p.desc_bn]; x.open = p.is_open; } });
+  const s = chk(st); if (s) { C.bkashNumber = s.bkash_number || ''; C.discount12 = s.discount12; C.freeLessons = s.free_lessons; C.sslcz = s.sslcz_enabled; }
+}
+async function refresh(){
+  await loadPublic();
+  const {data: {session}} = await sb.auth.getSession();
+  if (!session) { if (S.view === 'app' || S.view === 'loading') S.view = 'login'; S.role = null; S.me = null; return; }
+  const uid = session.user.id, coaches = chk(await sb.from('coaches').select('user_id,name,role'));
+  const mine = coaches.find(c => c.user_id === uid), coach = !!mine, since = addDays(TODAY, -120);
+  const [profiles, runs, tasks, pays, lp, cj, lessons] = await Promise.all([
+    fetchAll(() => sb.from('profiles').select('*').order('name')),
+    fetchAll(() => { const q = sb.from('runs').select('*').order('date').order('created_at'); return coach ? q.gte('date', since) : q; }),
+    fetchAll(() => sb.from('tasks').select('*').gte('date', addDays(weekStart(TODAY), -28)).order('date').order('created_at')),
+    fetchAll(() => sb.from('payments').select('*').order('created_at')),
+    fetchAll(() => sb.from('lesson_progress').select('runner_id,lesson')),
+    fetchAll(() => sb.from('challenge_joins').select('runner_id,month').eq('month', TODAY.slice(0, 7))),
+    fetchAll(() => sb.from('lessons').select('no,video_url'))
+  ]);
+  const coachIds = new Set(coaches.map(c => c.user_id)), R = {};
+  S.runners = profiles.filter(p => !coachIds.has(p.id)).map(p => (R[p.id] = {id:p.id, name:p.name || '—', mobile:p.mobile, email:p.email, program:p.program, stage:p.stage, goalKm:+p.goal_km, validTill:p.valid_till, joined:localDay(p.created_at), runs:[]}));
+  runs.forEach(x => { const r = R[x.runner_id]; if (r) r.runs.push({id:x.id, date:x.date, km:+x.km, sec:x.sec, type:x.type, effort:x.effort, notes:x.notes, pain:x.pain}); });
+  S.tasks = tasks.map(x => ({id:x.id, runner:x.runner_id, date:x.date, text:{en:x.text_en, bn:x.text_bn || x.text_en}, done:x.done, effort:x.effort || 0, comment:x.comment}));
+  S.payments = pays.map(p => ({id:p.id, runner:p.runner_id, program:p.program, months:p.months, amount:p.amount, trx:p.trx || '', from:p.from_number || (p.method === 'sslcommerz' ? 'SSLCommerz' : ''), date:localDay(p.created_at), status:p.status, note:p.note}));
+  S.watched = {}; lp.forEach(x => (S.watched[x.runner_id] = S.watched[x.runner_id] || []).push(x.lesson));
+  S.joined = {}; cj.forEach(x => { S.joined[x.runner_id] = true; });
+  S.videos = {}; lessons.forEach(l => { S.videos[l.no] = l.video_url; });
+  S.me = uid; S.role = coach ? 'coach' : 'runner'; S.coachRole = mine ? mine.role : null; S.coachName = mine ? mine.name : '';
+  if (S.view !== 'app') { S.view = 'app'; S.tab = coach ? 'overview' : 'home'; }
+}
+async function live(fn, ok, keepSheet){
+  document.body.classList.add('busy');
+  try { await fn(); await refresh(); if (!keepSheet) UI.sheet = null; render(); if (ok) toast(ok); return true; }
+  catch(e) { toast(errText(e)); return false; }
+  finally { document.body.classList.remove('busy'); }
+}
+const appUrl = () => location.origin + location.pathname;
+const loginMsg = (name, login, pw) => `${t('app')}\n${name}\n${t('loginLbl')}: ${login}\n${t('password')}: ${pw}\n${t('appLink')}: ${appUrl()}`;
+async function copyText(s, ok){ try { await navigator.clipboard.writeText(s); toast(ok); } catch(e) { toast(esc(s)); } }
+
+/* ---------- actions ---------- */
+const ACT = {
+  lang(){ S.lang = L() ? 'en' : 'bn'; render(); },
+  setlang(el){ S.lang = el.dataset.v; render(); },
+  go(el){ S.view = el.dataset.v; window.scrollTo(0, 0); render(); },
+  demo(el){ enter(el.dataset.r); },
+  reset(){ S = seed(S.lang); render(); toast(t('resetDone')); },
+  tab(el){ S.tab = el.dataset.t; UI.sheet = null; window.scrollTo(0, 0); render(); },
+  sheet(el){ openSheet(el.dataset.s, {id: el.dataset.id}); },
+  close: closeSheet,
+  closebg(el, e){ if (e.target === el) closeSheet(); },
+  async signout(){ if (LIVE) { try { await sb.auth.signOut(); } catch(_) {} } S.view = 'login'; S.role = null; S.me = null; UI.sheet = null; render(); },
+  pw(){ openSheet('pw'); },
+  taskdone(el){ openSheet('taskdone', {id: el.dataset.id}); },
+  eff(el){ UI.f.eff = +el.dataset.v; renderSheet(); },
+  savetask(el){
+    const x = S.tasks.find(k => k.id === el.dataset.id); if (!x) return;
+    if (!UI.f.eff) return toast(t('pickEffort'));
+    const c = (UI.f.tc || '').trim();
+    if (LIVE) return live(() => sb.rpc('complete_task', {p_task:x.id, p_effort:UI.f.eff, p_comment:c}).then(chk), t('taskSaved'));
+    x.done = true; x.effort = UI.f.eff; x.comment = c; UI.sheet = null; render(); toast(t('taskSaved'));
+  },
+  lesson(el){ const n = +el.dataset.n, me = meR(); if (isPaid(me) || n <= C.freeLessons) openSheet('lesson', {n}); else openSheet('upgrade'); },
+  watched(el){
+    const n = +el.dataset.n, w = S.watched[S.me] = S.watched[S.me] || [], has = w.includes(n);
+    if (LIVE) return live(() => (has ? sb.from('lesson_progress').delete().eq('runner_id', S.me).eq('lesson', n) : sb.from('lesson_progress').insert({lesson:n})).then(chk), null, true);
+    has ? w.splice(w.indexOf(n), 1) : w.push(n); render();
+  },
+  join(){
+    const m = TODAY.slice(0, 7);
+    if (LIVE) return live(() => (S.joined[S.me] ? sb.from('challenge_joins').delete().eq('runner_id', S.me).eq('month', m) : sb.from('challenge_joins').insert({month:m})).then(chk));
+    S.joined[S.me] = !S.joined[S.me]; render();
+  },
+  delrun(el){
+    const me = meR(), i = me.runs.findIndex(x => x.id === el.dataset.id); if (i < 0) return;
+    const run = me.runs[i]; UI.undo = {run, id: me.id};
+    if (LIVE) return live(() => sb.from('runs').delete().eq('id', run.id).then(chk)).then(ok => ok && toast(t('deleted'), true));
+    me.runs.splice(i, 1); render(); toast(t('deleted'), true);
+  },
+  undo(){
+    if (!UI.undo) return; const u = UI.undo; UI.undo = null; $toast.innerHTML = '';
+    if (LIVE) { const r = u.run; return live(() => sb.from('runs').insert({date:r.date, km:r.km, sec:r.sec, type:r.type, effort:r.effort, notes:r.notes, pain:r.pain}).then(chk)); }
+    const r = byId(u.id); if (r) { r.runs.push(u.run); r.runs.sort((a, b) => a.date < b.date ? -1 : 1); } render();
+  },
+  'up-prog'(el){ UI.up.program = el.dataset.v; renderSheet(); },
+  'up-mon'(el){ UI.up.months = +el.dataset.v; renderSheet(); },
+  'up-meth'(el){ UI.up.method = el.dataset.v; renderSheet(); },
+  req(){
+    if (LIVE) return live(() => sb.rpc('request_program', {p_program:UI.up.program}).then(chk), t('reqSent'));
+    const me = meR(); me.program = UI.up.program; me.stage = 'approval'; UI.sheet = null; render(); toast(t('reqSent'));
+  },
+  copy(){ copyText(C.bkashNumber, t('copied')); },
+  async online(){
+    if (DEMO || !C.sslcz) return toast(t('onlineDemo'));
+    document.body.classList.add('busy');
+    try { const d = await callFn('sslcz-create', {months: UI.up.months}); location.href = d.url; }
+    catch(e) { document.body.classList.remove('busy'); toast(errText(e)); }
+  },
+  cf(el){ UI.cf = el.dataset.v; render(); },
+  cfgo(el){ UI.cf = el.dataset.v; S.tab = 'runners'; render(); },
+  approve(el){
+    if (LIVE) return live(() => sb.rpc('approve_runner', {p_runner:el.dataset.id}).then(chk), t('approved'));
+    const r = byId(el.dataset.id); if (r) { r.stage = 'pay'; UI.sheet = null; render(); toast(t('approved')); }
+  },
+  decline(el){
+    if (LIVE) return live(() => sb.rpc('decline_runner', {p_runner:el.dataset.id}).then(chk), t('declined'));
+    const r = byId(el.dataset.id); if (r) { r.stage = 'free'; r.program = null; UI.sheet = null; render(); toast(t('declined')); }
+  },
+  verify(el){
+    if (LIVE) return live(() => sb.rpc('verify_payment', {p_payment:el.dataset.id}).then(chk), t('verified'));
+    const p = S.payments.find(x => x.id === el.dataset.id), r = p && byId(p.runner); if (!p) return;
+    p.status = 'verified';
+    if (r) { const base = r.validTill && r.validTill > TODAY ? r.validTill : TODAY; r.validTill = addDays(base, p.months * 30); r.program = p.program; r.stage = 'paid'; }
+    render(); toast(t('verified'));
+  },
+  reject(el){
+    if (LIVE) return live(() => sb.rpc('reject_payment', {p_payment:el.dataset.id, p_reason:''}).then(chk), t('rejected'));
+    const p = S.payments.find(x => x.id === el.dataset.id), r = p && byId(p.runner); if (!p) return;
+    p.status = 'rejected'; if (r && r.stage === 'verify') r.stage = 'pay'; render(); toast(t('rejected'));
+  },
+  selall(){ const bs = [...document.querySelectorAll('#f-assign input[name=rid]')], on = !bs.every(b => b.checked); bs.forEach(b => b.checked = on); },
+  copymsg(){ copyText(UI.f.created ? UI.f.created.msg : '', t('msgCopied')); },
+  newlogin(){ UI.f = {}; renderSheet(); }
+};
+
+/* ---------- forms ---------- */
+const FORM = {
+  'f-login'(f){
+    if (DEMO) return toast(t('demoLogin'));
+    const d = new FormData(f), id = String(d.get('login') || '').trim(), pw = String(d.get('pw') || '');
+    if (!id || !pw) return toast(t('fillAll'));
+    const email = id.includes('@') ? id : id.toLowerCase() + '@' + C.loginDomain;
+    live(() => sb.auth.signInWithPassword({email, password: pw}).then(chk));
+  },
+  async 'f-signup'(f){
+    const d = new FormData(f), name = (d.get('name') || '').trim(), mob = (d.get('mobile') || '').trim(), em = (d.get('email') || '').trim(), pw = d.get('pw') || '', plan = d.get('plan') || 'free';
+    if (!name || !(mob || em) || pw.length < 6) return toast(t('signupErr'));
+    if (LIVE) {
+      if (!em) return toast(t('emailNeeded'));
+      document.body.classList.add('busy');
+      try {
+        const r = chk(await sb.auth.signUp({email: em, password: pw, options: {data: {name, mobile: mob, program: plan === 'free' ? null : plan}, emailRedirectTo: appUrl()}}));
+        if (r.session) { await refresh(); render(); toast(t('welcome', {n: esc(first(name))})); }
+        else { S.view = 'login'; render(); toast(t('confirmEmail')); }
+      } catch(e) { toast(errText(e)); }
+      finally { document.body.classList.remove('busy'); }
+      return;
+    }
+    const id = 'u' + Date.now();
+    S.runners.push({id, name, mobile:mob, email:em, program: plan === 'free' ? null : plan, stage: plan === 'free' ? 'free' : 'approval', goalKm:15, runs:[], validTill:null, joined:TODAY});
+    S.role = 'runner'; S.me = id; S.view = 'app'; S.tab = 'home'; UI.preProgram = null; window.scrollTo(0, 0); render(); toast(t('welcome', {n:esc(first(name))}));
+  },
+  'f-log'(f){
+    const d = new FormData(f), km = parseFloat(toLat(d.get('km')).replace(',', '.')), sec = parseDur(d.get('time')), date = d.get('date') || TODAY;
+    if (!(km > 0 && km <= 250) || !sec || sec / km < 120 || sec / km > 1800 || date > TODAY) return toast(t('badInput'));
+    const run = {date, km:+km.toFixed(2), sec, type:d.get('type') || 'easy', effort:+d.get('effort') || 5, notes:(d.get('notes') || '').trim().slice(0, 1000), pain:!!d.get('pain')};
+    if (LIVE) return live(() => sb.from('runs').insert(run).then(chk), t('runSaved'));
+    const me = meR(); me.runs.push({id:'r' + Date.now(), ...run}); me.runs.sort((a, b) => a.date < b.date ? -1 : 1);
+    render(); toast(t('runSaved'));
+  },
+  'f-pay'(){
+    const trx = toLat(UI.f.trx || '').trim().toUpperCase(), from = toLat(UI.f.from || '').trim(), me = meR();
+    if (!trx || !from) return toast(t('fillAll'));
+    if (!/^[A-Z0-9]{6,30}$/.test(trx)) return toast(t('badTrx'));
+    if (LIVE) return live(() => sb.rpc('submit_payment', {p_months:UI.up.months, p_trx:trx, p_from:from}).then(chk), t('paySubmitted'));
+    if (S.payments.some(p => p.trx === trx && p.status !== 'rejected')) return toast(t('trxUsed'));
+    S.payments.push({id:'p' + Date.now(), runner:me.id, program:me.program, months:UI.up.months, amount:price(me.program, UI.up.months), trx, from, date:TODAY, status:'pending'});
+    if (me.stage === 'pay') me.stage = 'verify';
+    UI.sheet = null; render(); toast(t('paySubmitted'));
+  },
+  'f-assign'(f){
+    const d = new FormData(f), ids = d.getAll('rid'), text = (d.get('text') || '').trim(), date = d.get('date') || TODAY;
+    if (!ids.length || !text) return toast(t('pickRunner'));
+    const li = document.getElementById('lib').value, o = li !== '' && txt(LIB[li]) === text ? LIB[li] : {en:text, bn:text};
+    if (LIVE) return live(() => sb.from('tasks').insert(ids.map(id => ({runner_id:id, date, text_en:o.en, text_bn:o.bn}))).then(chk), t('assigned', {n:dg(ids.length)}));
+    ids.forEach((id, i) => S.tasks.push({id:'t' + Date.now() + i, runner:id, date, text:o, done:false, effort:0, comment:''}));
+    render(); toast(t('assigned', {n:dg(ids.length)}));
+  },
+  'f-pw'(){
+    const pw = UI.f.pw1 || '';
+    if (pw.length < 6) return toast(t('pwShort'));
+    if (DEMO) return toast(t('pwDemo'));
+    live(() => sb.auth.updateUser({password: pw}).then(chk), t('pwChanged'));
+  },
+  'f-goal'(){
+    const g = Math.round(+toLat(UI.f.goal ?? ''));
+    if (!(g >= 1 && g <= 500)) return toast(t('badInput'));
+    if (LIVE) return live(() => sb.from('profiles').update({goal_km:g}).eq('id', S.me).then(chk), t('goalSaved'), true);
+    meR().goalKm = g; render(); toast(t('goalSaved'));
+  },
+  'f-reset'(f){
+    const pw = UI.f.rp || '';
+    if (pw.length < 6) return toast(t('pwShort'));
+    if (DEMO) return toast(t('pwReset'));
+    live(() => callFn('nra-admin', {action:'reset_password', user_id:f.dataset.id, password:pw}), t('pwReset'), true);
+  },
+  'f-addrunner'(){
+    const F = UI.f, name = (F.an || '').trim(), login = (F.al || '').trim().toLowerCase(), pw = F.ap || '', mobile = (F.am || '').trim(), program = F.aprog || '';
+    if (!name) return toast(t('signupErr'));
+    if (!/^[a-z0-9._-]{3,40}$/.test(login)) return toast(t('badLoginId'));
+    if (pw.length < 6) return toast(t('pwShort'));
+    const done = () => { UI.f = {created: {msg: loginMsg(name, login, pw)}}; };
+    if (LIVE) return live(async () => { await callFn('nra-admin', {action:'create_runner', name, login_id:login, password:pw, mobile, program: program || null}); done(); }, null, true);
+    S.runners.push({id:'u' + Date.now(), name, mobile, email: login + '@' + C.loginDomain, program: program || null, stage: program ? 'pay' : 'free', goalKm:15, runs:[], validTill:null, joined:TODAY});
+    done(); render();
+  },
+  'f-settings'(f){
+    const d = new FormData(f), rows = PROGRAMS.map(p => ({k:p.k, price: Math.max(0, Math.round(+toLat(d.get('price-' + p.k)) || 0)), open: !!d.get('open-' + p.k)}));
+    const bk = toLat(d.get('bkash') || '').trim(), disc = Math.min(90, Math.max(0, Math.round(+toLat(d.get('disc')) || 0))), ss = !!d.get('sslcz');
+    if (LIVE) return live(async () => {
+      for (const r of rows) chk(await sb.from('programs').update({monthly_price:r.price, is_open:r.open}).eq('key', r.k));
+      chk(await sb.from('settings').update({bkash_number:bk, discount12:disc, sslcz_enabled:ss}).eq('id', 1));
+    }, t('saved'));
+    rows.forEach(r => { C.prices[r.k] = r.price; prog(r.k).open = r.open; }); C.bkashNumber = bk; C.discount12 = disc; C.sslcz = ss;
+    render(); toast(t('saved'));
+  }
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act; if (ACT[a]) ACT[a](el, e); });
+document.addEventListener('submit', e => { e.preventDefault(); const f = e.target, k = f.getAttribute('id'); if (FORM[k]) FORM[k](f); });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.k) UI.f[el.dataset.k] = el.value;
+  if (el.id === 'q') { UI.q = el.value; const l = document.getElementById('rlist'); if (l) l.innerHTML = runnerRows(); }
+  if (el.form && el.form.id === 'f-log') {
+    const f = el.form, km = parseFloat(toLat(f.km.value).replace(',', '.')), sec = parseDur(f.time.value);
+    document.getElementById('pace-out').textContent = (km > 0 && sec ? pace(sec / km) : '–') + ' ' + t('perKm');
+    document.getElementById('eff-out').textContent = dg(f.effort.value) + '/' + dg(10);
+  }
+});
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.k) UI.f[e.target.dataset.k] = e.target.value; if (e.target.id === 'lib' && e.target.value !== '') document.getElementById('task-text').value = txt(LIB[e.target.value]); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.sheet) closeSheet(); });
+
+/* ---------- start ---------- */
+const qs = (() => { try { return new URLSearchParams(location.search); } catch(_) { return new URLSearchParams(); } })();
+function preselect(){
+  const qp = qs.get('program');
+  if (qp && prog(qp) && S.view !== 'app') { UI.preProgram = qp; S.view = 'signup'; }
+  else if (location.hash === '#signup' && S.view !== 'app') S.view = 'signup';
+}
+async function boot(){
+  if (DEMO) { S = load() || seed(); preselect(); render(); return; }
+  let lang = 'bn'; try { lang = localStorage.getItem('nra-lang') || 'bn'; } catch(_) {}
+  S = {lang, role:null, me:null, view:'loading', tab:'home', runners:[], tasks:[], payments:[], watched:{}, joined:{}, videos:{}};
+  render();
+  try {
+    await new Promise((res, rej) => { const el = document.createElement('script'); el.src = SUPA_JS; el.onload = res; el.onerror = () => rej(new Error('Could not load Supabase library')); document.head.appendChild(el); });
+    sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+    await refresh();
+  } catch(e) { S.view = 'login'; toast(errText(e)); }
+  preselect(); render();
+  const pay = qs.get('pay');
+  if (pay) { toast(t(pay === 'success' ? 'payOk' : pay === 'pending' ? 'payPending' : 'payFail')); try { history.replaceState(null, '', appUrl()); } catch(_) {} }
+  if (sb) sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && S.view === 'app') { S.view = 'login'; S.role = null; render(); } });
+  // when the app comes back to the screen, fetch fresh data (only if nothing is being typed)
+  document.addEventListener('visibilitychange', () => {
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (sb && document.visibilityState === 'visible' && S.view === 'app' && !UI.sheet && !typing && !document.body.classList.contains('busy')) refresh().then(render).catch(() => {});
+  });
+}
+boot();
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e) {}
+}
+</script>
+</body>
+</html>
